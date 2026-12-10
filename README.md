@@ -1,1 +1,60 @@
-# computer_science_explorations
+# Computer Science Explorations
+
+**Live:** https://sonusario.github.io/computer_science_explorations/
+
+Interactive, visual explorations of ideas from computer science. Each exploration is a page of its own; the landing page links them all. Everything runs in the browser (plain HTML, CSS and JavaScript, no build step) and works offline once loaded.
+
+## Explorations
+
+### The Chomsky hierarchy (`chomsky/`)
+Generators and acceptors for every level, with default setups and room to build your own.
+
+| Level | Generator (grammar) | Acceptor (machine) |
+|---|---|---|
+| Type 3 · regular | right- or left-linear grammars, regular expressions | DFA / NFA (ε-moves allowed) |
+| Type 2 · context-free | context-free grammars | NPDA, and DPDA for the deterministic subset (DCFL) |
+| Type 1 · context-sensitive | noncontracting grammars | linear bounded automata |
+| Type 0 · recursively enumerable | unrestricted grammars | Turing machines (deterministic and nondeterministic) |
+
+- **Hierarchy** tab: nested map of the classes (finite ⊂ regular ⊂ DCFL ⊂ CFL ⊂ mildly context-sensitive ⊂ CSL ⊂ decidable ⊂ RE ⊂ all), each with properties and examples that open in the editors.
+- **Automata** tab: drag-and-drop state diagram (add states by tapping or dragging from the palette, draw edges by dragging or tap-tap, drag the start/accept markers onto states), a simulator that follows every nondeterministic branch (stack and tape views, step back, run, batch tests, loop detection), a live determinism check, and the subset construction + minimisation for finite automata.
+- **Grammars** tab: drag-and-drop rule editor (symbols from a palette into rules, reorder rules, drop on the bin), Chomsky-type classification with reasons, a step-by-step derivation explorer, bounded language enumeration, derivation search with parse trees and an ambiguity check, and grammar → NFA / grammar → PDA constructions.
+- **Regex** tab: Thompson's construction to an ε-NFA, then DFA and minimal DFA; plus a backreference playground showing why programming-language "regex" is not regular.
+
+### The lambda cube (`lambda/`)
+A pure type system checker for all eight corners of Barendregt's cube (λ→, λ2, λω̲, λω, λP, λP2, λPω̲, λC). Eight guided steps climb from simple types to the Calculus of Constructions (Church numerals, type operators, Fω pairs, length-indexed vectors, proofs as programs, Leibniz equality), plus a playground. It reports the type, the smallest corner a term needs, the normal form, β/δ reduction steps and the full typing derivation.
+
+## The postfix script
+
+Every editable component can also be written in a small stack-based (Forth-like) language, and the script and the visual editor stay in sync. Unknown words are pushed as symbols, `\` starts a comment, `: name … ;` defines a word, and `[ … ] n for` loops. For example:
+
+```
+nfa kind
+"Contains aba" name
+s start  aba accept
+s s ab edge  s a a edge  a ab b edge  ab aba a edge  aba aba ab edge
+```
+
+```
+"a^n b^n" name
+S start
+S aSb | eps ->
+```
+
+```
+\ λA:*. λx:A. x  in the lambda cube
+A * x A x lam lam
+```
+
+## Structure
+
+```
+index.html            landing page (one card per exploration)
+shared/shell.js       About panel, change log, update buttons, service worker registration (APP_BUILD lives here)
+shared/postfix.js     the postfix interpreter shared by all explorations
+chomsky/              the Chomsky hierarchy explorer
+lambda/               the lambda cube
+sw.js                 offline cache (only touches caches named computer_science_explorations-*)
+```
+
+To add an exploration: make a folder with an `index.html` that loads `../shared/shell.css` and `../shared/shell.js`, add a card to `index.html`, and list its files in `sw.js`.

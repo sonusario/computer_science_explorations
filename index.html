@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Computer Science Explorations</title>
+<meta name="description" content="Interactive explorations of computer science: build and run grammars and automata across the Chomsky hierarchy, and climb the lambda cube with a live type checker.">
+<meta name="theme-color" content="#0f1218">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="shared/shell.css">
+<style>
+  .hero { max-width: 980px; margin: 0 auto; padding: 28px 16px 8px; }
+  .hero h1 { margin: 0 0 6px; font-size: 26px; display: flex; align-items: center; gap: 10px; }
+  .hero h1 img { width: 34px; height: 34px; }
+  .hero p { color: var(--mute); margin: 0; max-width: 680px; }
+  .grid { max-width: 980px; margin: 0 auto; padding: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+  .card { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; color: var(--text); text-decoration: none; transition: border-color .15s, transform .15s; }
+  .card:hover { border-color: var(--acc); transform: translateY(-2px); }
+  .card svg { display: block; width: 100%; height: auto; background: #0b0e13; border-bottom: 1px solid var(--line); }
+  .card .body { padding: 12px 14px 14px; }
+  .card h2 { margin: 0 0 4px; font-size: 17px; }
+  .card p { margin: 0 0 8px; color: var(--mute); font-size: 13.5px; }
+  .card ul { margin: 0; padding-left: 18px; color: var(--mute); font-size: 13px; }
+  .card.soon { opacity: .6; border-style: dashed; }
+  .card.soon:hover { transform: none; border-color: var(--line); }
+  footer { max-width: 980px; margin: 0 auto; padding: 8px 16px 40px; display: flex; gap: 10px; align-items: center; color: var(--dim); font-size: 13px; }
+</style>
+</head>
+<body data-about-title="Computer Science Explorations" data-about-text="A growing set of interactive explorations of ideas from computer science. Each one runs entirely in this browser and works offline once loaded.">
+<header class="hero">
+  <h1><img src="icon.svg" alt="">Computer Science Explorations</h1>
+  <p>Hands-on, visual ways into the ideas under computing. Build the machines and the grammars yourself, step through them, and see where each one stops.</p>
+</header>
+<main class="grid">
+  <a class="card" href="chomsky/">
+    <svg viewBox="0 0 320 150" aria-hidden="true">
+      <rect x="10" y="10" width="300" height="130" rx="14" fill="none" stroke="#7a4c33" stroke-width="2"/>
+      <rect x="28" y="24" width="264" height="106" rx="12" fill="none" stroke="#5b4a7e" stroke-width="2"/>
+      <rect x="46" y="38" width="228" height="82" rx="10" fill="none" stroke="#34567a" stroke-width="2"/>
+      <rect x="64" y="52" width="192" height="58" rx="8" fill="#12241b" stroke="#2f6b4c" stroke-width="2"/>
+      <circle cx="108" cy="81" r="14" fill="#18202c" stroke="#8aa0c0" stroke-width="1.6"/>
+      <circle cx="212" cy="81" r="14" fill="#1d4a6f" stroke="#7cc4ff" stroke-width="1.6"/>
+      <circle cx="212" cy="81" r="10" fill="none" stroke="#7cc4ff" stroke-width="1.2"/>
+      <path d="M123 77 Q160 62 196 77" fill="none" stroke="#6c7a92" stroke-width="1.5"/>
+      <path d="M196 86 Q160 100 123 86" fill="none" stroke="#6c7a92" stroke-width="1.5"/>
+      <text x="160" y="65" fill="#c9d3e3" font-family="monospace" font-size="11" text-anchor="middle">a</text>
+      <text x="160" y="106" fill="#c9d3e3" font-family="monospace" font-size="11" text-anchor="middle">a</text>
+      <text x="292" y="22" fill="#ff9d6b" font-family="sans-serif" font-size="10" text-anchor="end">type 0</text>
+    </svg>
+    <div class="body">
+      <h2>The Chomsky hierarchy</h2>
+      <p>Grammars that generate and machines that accept, at every level.</p>
+      <ul>
+        <li>DFA/NFA, deterministic and nondeterministic PDAs, LBAs, Turing machines</li>
+        <li>Regular, context-free, context-sensitive and unrestricted grammars</li>
+        <li>Drag-and-drop editing kept in sync with a postfix script</li>
+        <li>Regex → NFA → DFA → minimal DFA, and why backreferences aren’t regular</li>
+      </ul>
+    </div>
+  </a>
+  <a class="card" href="lambda/">
+    <svg viewBox="0 0 320 150" aria-hidden="true">
+      <g stroke-width="2" opacity=".85">
+        <line x1="70" y1="120" x2="190" y2="120" stroke="#c49bff"/><line x1="70" y1="45" x2="190" y2="45" stroke="#c49bff"/>
+        <line x1="125" y1="80" x2="245" y2="80" stroke="#c49bff" stroke-dasharray="4 3"/><line x1="125" y1="15" x2="245" y2="15" stroke="#c49bff"/>
+        <line x1="70" y1="120" x2="70" y2="45" stroke="#6ee7a0"/><line x1="190" y1="120" x2="190" y2="45" stroke="#6ee7a0"/>
+        <line x1="125" y1="80" x2="125" y2="15" stroke="#6ee7a0" stroke-dasharray="4 3"/><line x1="245" y1="80" x2="245" y2="15" stroke="#6ee7a0"/>
+        <line x1="70" y1="120" x2="125" y2="80" stroke="#7cc4ff" stroke-dasharray="4 3"/><line x1="190" y1="120" x2="245" y2="80" stroke="#7cc4ff"/>
+        <line x1="70" y1="45" x2="125" y2="15" stroke="#7cc4ff"/><line x1="190" y1="45" x2="245" y2="15" stroke="#7cc4ff"/>
+      </g>
+      <g font-family="monospace" font-size="11" font-weight="600" text-anchor="middle" fill="#e6eaf2">
+        <circle cx="70" cy="120" r="13" fill="#1d4a6f" stroke="#7cc4ff"/><text x="70" y="124">λ→</text>
+        <circle cx="245" cy="15" r="13" fill="#18202c" stroke="#ffb86b" stroke-width="2"/><text x="245" y="19">λC</text>
+      </g>
+      <text x="270" y="130" fill="#a3adc0" font-family="monospace" font-size="12" text-anchor="end">⊢ t : T</text>
+    </svg>
+    <div class="body">
+      <h2>The lambda cube</h2>
+      <p>From simple types to the Calculus of Constructions, one axis at a time.</p>
+      <ul>
+        <li>A live type checker for all eight corners</li>
+        <li>Polymorphism, type operators, dependent types, proofs as programs</li>
+        <li>Build terms as text, as drag-and-drop blocks, or in postfix</li>
+        <li>Step-by-step reduction and full typing derivations</li>
+      </ul>
+    </div>
+  </a>
+  <div class="card soon">
+    <div class="body">
+      <h2>More to come</h2>
+      <p>New explorations will appear here.</p>
+    </div>
+  </div>
+</main>
+<footer>
+  <span class="spacer" style="flex:1"></span>
+  <a href="https://sonusario.github.io/">More projects</a>
+  <button class="about-btn" data-about>About</button>
+</footer>
+<script src="shared/shell.js"></script>
+</body>
+</html>
