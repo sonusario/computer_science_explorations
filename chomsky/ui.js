@@ -305,7 +305,8 @@ function fitView(M) {
   if (!M.states.length) return { x: 0, y: 0, w: 640, h: 340 };
   const xs = M.states.map(s => s.x), ys = M.states.map(s => s.y);
   const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
-  let w = Math.max(Math.max(...xs) - Math.min(...xs) + 190, 640), hh = Math.max(Math.max(...ys) - Math.min(...ys) + 270, 340);
+  const narrow = $('mWrap').clientWidth && $('mWrap').clientWidth < 600;
+  let w = Math.max(Math.max(...xs) - Math.min(...xs) + (narrow ? 120 : 190), narrow ? 380 : 640), hh = Math.max(Math.max(...ys) - Math.min(...ys) + 270, 300);
   let x0 = cx - w / 2, y0 = cy - hh / 2 + 10;
   const wrap = $('mWrap');
   const ar = wrap.clientWidth && wrap.clientHeight ? wrap.clientWidth / wrap.clientHeight : 1.8;

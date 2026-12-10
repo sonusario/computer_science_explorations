@@ -199,7 +199,7 @@ details.sub > summary { cursor: pointer; color: var(--mute); font-size: 13px; }
 
 @media (max-width: 900px) {
   .work, .hier-wrap, .regex-wrap { grid-template-columns: 1fr; }
-  .canvas-wrap { height: 52vh; min-height: 280px; }
+  .canvas-wrap { height: 46vh; min-height: 260px; }
   .hier-info { position: static; }
   .crumb, .brand-text { display: none; }
   main { padding: 8px 8px 30px; }
