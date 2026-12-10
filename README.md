@@ -16,18 +16,21 @@ Generators and acceptors for every level, with default setups and room to build 
 | Type 1 · context-sensitive | noncontracting grammars | linear bounded automata |
 | Type 0 · recursively enumerable | unrestricted grammars | Turing machines (deterministic and nondeterministic) |
 
+- **Learn** tab: a guided path of 14 short lessons, from a two-state DFA to the halting problem. Each lesson opens a setup in the editor and asks you to predict, answer, or build. Builds are checked against every string up to a length, and a failure names the counterexample.
 - **Hierarchy** tab: nested map of the classes (finite ⊂ regular ⊂ DCFL ⊂ CFL ⊂ mildly context-sensitive ⊂ CSL ⊂ decidable ⊂ RE ⊂ all), each with properties and examples that open in the editors.
 - **Automata** tab: drag-and-drop state diagram (add states by tapping or dragging from the palette, draw edges by dragging or tap-tap, drag the start/accept markers onto states), a simulator that follows every nondeterministic branch (stack and tape views, step back, run, batch tests, loop detection), a live determinism check, and the subset construction + minimisation for finite automata.
 - **Grammars** tab: drag-and-drop rule editor (symbols from a palette into rules, reorder rules, drop on the bin), Chomsky-type classification with reasons, a step-by-step derivation explorer, bounded language enumeration, derivation search with parse trees and an ambiguity check, and grammar → NFA / grammar → PDA constructions.
 - **Regex** tab: Thompson's construction to an ε-NFA, then DFA and minimal DFA; plus a backreference playground showing why programming-language "regex" is not regular.
 
 ### The lambda cube (`lambda/`)
-A pure type system checker for all eight corners of Barendregt's cube (λ→, λ2, λω̲, λω, λP, λP2, λPω̲, λC). Eight guided steps climb from simple types to the Calculus of Constructions (Church numerals, type operators, Fω pairs, length-indexed vectors, proofs as programs, Leibniz equality), plus a playground. It reports the type, the smallest corner a term needs, the normal form, β/δ reduction steps and the full typing derivation.
+A pure type system checker for all eight corners of Barendregt's cube (λ→, λ2, λω̲, λω, λP, λP2, λPω̲, λC). Eight guided steps climb from simple types to the Calculus of Constructions (Church numerals, type operators, Fω pairs, length-indexed vectors, proofs as programs, Leibniz equality), plus a playground. Each step ends with an exercise the checker grades (write a term of a target type, or find the axis a type needs). It reports the type, the smallest corner a term needs, the normal form, β/δ reduction steps and the full typing derivation.
 
 ### Universal gates (`gates/`)
 What makes a set of logic gates universal, in binary and in balanced ternary (−, 0, +), and which gates are both universal and reversible. Guided steps lead from building NOT out of NAND to discovering Post's five "traps" (keeps 0, keeps 1, monotone, self-dual, affine), then the eighteen traps for three values, and finally reversible universal gates: three binary wires (Toffoli, Fredkin, your own) versus two ternary wires. Circuits are wired by drag and drop and kept in sync with a postfix script; a truth-table editor, a live trap list with counterexamples, and censuses (for example, 3,774 of the 19,683 two-input ternary gates are universal alone). Full reference for the maths, the script and the code: [docs/gates.md](docs/gates.md).
 
 ## The postfix script
+
+The full reference (every word, the term syntax, the typing rules and a source code map) is at [`reference/`](reference/index.html).
 
 Every editable component can also be written in a small stack-based (Forth-like) language, and the script and the visual editor stay in sync. Unknown words are pushed as symbols, `\` starts a comment, `: name … ;` defines a word, and `[ … ] n for` loops. For example:
 
@@ -55,9 +58,10 @@ A * x A x lam lam
 index.html            landing page (one card per exploration)
 shared/shell.js       About panel, change log, update buttons, service worker registration (APP_BUILD lives here)
 shared/postfix.js     the postfix interpreter shared by all explorations
-chomsky/              the Chomsky hierarchy explorer
+chomsky/              the Chomsky hierarchy explorer (lessons.js + learn.js hold the guided path)
 lambda/               the lambda cube
 gates/                universal and reversible logic gates (reference: docs/gates.md)
+reference/            script and syntax reference; word tables are generated from the live vocabularies
 sw.js                 offline cache (only touches caches named computer_science_explorations-*)
 ```
 

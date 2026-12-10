@@ -11,7 +11,8 @@ false : Bool`;
 
 global.LESSONS = [
   {
-    id: 'stlc', corner: 'λ→', title: '1. Simple types',
+    id: 'stlc',
+    exercise: { prompt: 'Write a function that takes a function f : Nat → Nat and applies it to zero.', expect: '(Nat -> Nat) -> Nat', solution: '\\f:Nat -> Nat. f zero' }, corner: 'λ→', title: '1. Simple types',
     text: [
       'Start at the bottom corner, <b>λ→</b>, the simply typed λ-calculus. A <code>λx:A. b</code> is a function whose parameter <code>x</code> has type <code>A</code>. Application is juxtaposition: <code>f x</code>.',
       'The context declares what exists. Here <code>Nat : *</code> says “Nat is a type”, and <code>succ : Nat -> Nat</code> is a function on it. Nothing is built in: even the base types are just names in the context.',
@@ -27,7 +28,8 @@ global.LESSONS = [
     ]
   },
   {
-    id: 'sorts', corner: 'λ→', title: '2. Types of types',
+    id: 'sorts',
+    exercise: { prompt: 'Write a type whose own type is □ (a kind other than *). It cannot be done in λ→: find the axis it needs.', kind: 'box', solution: '* -> *' }, corner: 'λ→', title: '2. Types of types',
     text: [
       'Every term has a type, and every type has a type too. <code>Nat : *</code> and <code>Nat -> Nat : *</code>: the sort <code>*</code> is the type of types. Above it sits <code>□</code> (box), the type of <code>*</code>: the single axiom is <code>* : □</code>.',
       'A function type <code>Πx:A. B</code> (written <code>A -> B</code> when <code>B</code> does not mention <code>x</code>) is allowed when <code>A : s₁</code>, <code>B : s₂</code>, and <b>(s₁, s₂)</b> is one of the corner’s rules. λ→ has only <b>(*, *)</b>: functions from terms to terms.',
@@ -42,7 +44,8 @@ global.LESSONS = [
     ]
   },
   {
-    id: 'poly', corner: 'λ2', title: '3. Polymorphism (λ2)',
+    id: 'poly',
+    exercise: { prompt: 'Write the polymorphic “constant” function: given two types and two values, return the first value.', expect: 'ΠA:*. ΠB:*. A -> B -> A', solution: '\\A:*. \\B:*. \\x:A. \\y:B. x' }, corner: 'λ2', title: '3. Polymorphism (λ2)',
     text: [
       'Go up the cube: <b>λ2</b>, System F, adds the rule <b>(□, *)</b>: <i>terms depending on types</i>. A function can now take a type as an argument: <code>λA:*. λx:A. x</code> is the identity for every type at once, with type <code>ΠA:*. A → A</code>.',
       'Apply it to a type, then to a value: <code>id Nat zero</code>. Switch back to λ→ and watch the same term fail at the Π-formation step.',
@@ -62,7 +65,8 @@ toNat := \\n:CNat. n Nat succ zero`,
     ]
   },
   {
-    id: 'oper', corner: 'λω̲', title: '4. Type operators (λω̲)',
+    id: 'oper',
+    exercise: { prompt: 'Write a type operator that takes two types A and B and returns the function type A → B.', expect: '* -> * -> *', solution: '\\A:*. \\B:*. A -> B' }, corner: 'λω̲', title: '4. Type operators (λω̲)',
     text: [
       'Back to the bottom, then along the depth axis: <b>λω̲</b> adds <b>(□, □)</b>: <i>types depending on types</i>. Now <code>* → *</code> is a kind, and a type operator like <code>Endo := λA:*. A → A</code> maps types to types (as List or Maybe do).',
       'Types can compute. <code>Endo Nat</code> reduces to <code>Nat → Nat</code>, and the checker compares types up to that reduction (the conversion rule): <code>λf:Endo Nat. f zero</code> type-checks because <code>Endo Nat ≡ Nat → Nat</code>.',
@@ -79,7 +83,8 @@ Twice := \\F:* -> *. \\A:*. F (F A)`,
     ]
   },
   {
-    id: 'fomega', corner: 'λω', title: '5. System Fω (λω)',
+    id: 'fomega',
+    exercise: { prompt: 'Write polymorphic function composition: given g : B → C and f : A → B, return a function A → C.', expect: 'ΠA:*. ΠB:*. ΠC:*. (B -> C) -> (A -> B) -> A -> C', solution: '\\A:*. \\B:*. \\C:*. \\g:B -> C. \\f:A -> B. \\x:A. g (f x)' }, corner: 'λω', title: '5. System Fω (λω)',
     text: [
       '<b>λω</b> combines both: polymorphic terms and type operators. The pair type is a type operator built with a polymorphic Π: <code>Pair := λA:*. λB:*. ΠC:*. (A → B → C) → C</code>. Its kind <code>* → * → *</code> needs (□, □); the <code>ΠC:*</code> needs (□, *).',
       'A pair is “something that hands its two parts to any continuation”. <code>fst</code> passes the continuation that keeps the first part. Fω is the core of Haskell’s and OCaml’s type systems.'
@@ -96,7 +101,8 @@ snd := \\A:*. \\B:*. \\p:Pair A B. p B (\\a:A. \\b:B. b)`,
     ]
   },
   {
-    id: 'dep', corner: 'λP', title: '6. Dependent types (λP)',
+    id: 'dep',
+    exercise: { prompt: 'Write a function that takes two numbers and returns a vector of length two holding them.', expect: 'Nat -> Nat -> Vec (succ (succ zero))', solution: '\\x:Nat. \\y:Nat. cons (succ zero) x (cons zero y nil)' }, corner: 'λP', title: '6. Dependent types (λP)',
     text: [
       'From λ→ go right: <b>λP</b> adds <b>(*, □)</b>: <i>types depending on terms</i>. Now <code>Nat → *</code> is a kind, so <code>Vec : Nat → *</code> is a family of types indexed by a number: <code>Vec zero</code>, <code>Vec (succ zero)</code>, …',
       'In <code>Πn:Nat. Vec n → Vec (succ n)</code> the result type mentions the argument <code>n</code>: that is a genuinely dependent Π. The type of <code>head</code> only accepts non-empty vectors, so <code>head zero nil</code> is a <i>type</i> error: the length is checked before the program runs.',
@@ -115,7 +121,8 @@ head : Πn:Nat. Vec (succ n) -> Nat`,
     ]
   },
   {
-    id: 'logic', corner: 'λP2', title: '7. Proofs as programs (λP2)',
+    id: 'logic',
+    exercise: { prompt: 'Prove that implication is transitive: if A implies B and B implies C, then A implies C.', expect: 'ΠA:*. ΠB:*. ΠC:*. (A -> B) -> (B -> C) -> A -> C', solution: '\\A:*. \\B:*. \\C:*. \\f:A -> B. \\g:B -> C. \\a:A. g (f a)' }, corner: 'λP2', title: '7. Proofs as programs (λP2)',
     text: [
       'Propositions as types, proofs as terms. With polymorphism a proposition variable is just a type variable: <code>λA:*. λx:A. x</code> proves <code>A → A</code>; modus ponens is function application.',
       'Logical connectives are encodings: falsehood <code>False := ΠA:*. A</code> (a proof of it would prove anything, hence <i>ex falso</i>). With dependent types we can quantify over predicates <code>P : Nat → *</code>: the last term proves “if P holds for every n, it holds for zero”.',
@@ -131,7 +138,8 @@ False := ΠA:*. A`,
     ]
   },
   {
-    id: 'coc', corner: 'λC', title: '8. Calculus of Constructions (λC)',
+    id: 'coc',
+    exercise: { prompt: 'Prove that equality is transitive. Hint: an equality proof q : Eq A y z turns any P y into P z; pick P := λw:A. Eq A x w.', expect: 'ΠA:*. Πx:A. Πy:A. Πz:A. Eq A x y -> Eq A y z -> Eq A x z', solution: '\\A:*. \\x:A. \\y:A. \\z:A. \\p:Eq A x y. \\q:Eq A y z. q (\\w:A. Eq A x w) p' }, corner: 'λC', title: '8. Calculus of Constructions (λC)',
     text: [
       'The top corner, <b>λC</b>, has all four rules. Types, terms, type operators and dependent types mix freely: the core of proof assistants like Coq and Lean (which add inductive types and a hierarchy of universes).',
       'Leibniz equality: <code>x = y</code> means every predicate true of <code>x</code> is true of <code>y</code>. Its definition needs all three axes: <code>A → *</code> (dependent), <code>ΠP:A → *. …</code> (polymorphic over a predicate), and the kind <code>ΠA:*. A → A → *</code> (operator).',

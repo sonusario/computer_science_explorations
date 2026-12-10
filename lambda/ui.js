@@ -45,7 +45,7 @@ function load() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); 
 // ---------------------------------------------------------------- lessons
 function renderLessons() {
   rc($('lessons'), LESSONS.map(L => h('button', { class: 'lbtn' + (st.lesson === L.id ? ' on' : ''), onclick: () => openLesson(L.id) },
-    h('span', { class: 'lc', text: L.corner }), ' ', L.title.replace(/^\d+\.\s*/, ''))));
+    done().has(L.id) ? h('span', { class: 'ok', text: '✓ ' }) : null, L.title)));
 }
 function openLesson(id, keep) {
   const L = LESSONS.find(x => x.id === id) || LESSONS[0];
@@ -61,8 +61,33 @@ function openLesson(id, keep) {
     L.text.map(p => h('p', { html: p })));
   rc($('termChips'), L.terms.map(T => h('button', { class: 'btn sm', text: T.label, title: T.term, onclick: () => { st.term = P.parse(T.term); st.expectText = T.expect || ''; st.sel = null; syncAll(); } })));
   $('ctx').value = st.ctxText;
+  renderExercise(L);
   renderLessons();
   syncAll();
+}
+const DONE_KEY = KEY + '-done';
+function done() { try { return new Set(JSON.parse(localStorage.getItem(DONE_KEY) || '[]')); } catch (e) { return new Set(); } }
+function markDone(id) { const d = done(); if (d.has(id)) return; d.add(id); try { localStorage.setItem(DONE_KEY, JSON.stringify([...d])); } catch (e) { /* ignore */ } renderLessons(); }
+function renderExercise(L) {
+  const box = $('exercise'), ex = L.exercise;
+  if (!ex) { box.hidden = true; return; }
+  box.hidden = false;
+  const sol = h('div', { class: 'ex-sol', hidden: true }, h('code', { text: ex.solution }), ' ',
+    h('button', { class: 'btn sm', text: 'Use it', onclick: () => { st.term = P.parse(ex.solution); syncAll(); } }));
+  rc(box, h('div', { class: 'ex-head' }, h('b', { text: 'Exercise' }), h('span', { class: 'ex-status', id: 'exStatus' })),
+    h('p', { text: ex.prompt }),
+    ex.expect ? h('p', { class: 'muted' }, 'Target type: ', h('code', { text: P.show(P.parse(ex.expect)) })) : null,
+    h('div', { class: 'ex-actions' },
+      h('button', { class: 'btn sm pri', text: 'Start', title: 'Clear the term and set the target type', onclick: () => { st.term = P.Hole(); st.expectText = ex.expect || ''; st.sel = []; syncAll(); } }),
+      h('button', { class: 'btn sm', text: 'Show a solution', onclick: () => { sol.hidden = !sol.hidden; } })),
+    sol);
+}
+// Is the current term a solution of the lesson's exercise?
+function exerciseSolved(r, ctx) {
+  const L = LESSONS.find(x => x.id === st.lesson), ex = L && L.exercise;
+  if (!ex || !r.ok) return false;
+  if (ex.kind === 'box') return r.type.t === 'sort' && r.type.s === P.BOX;
+  try { return P.convertible(r.type, P.parse(ex.expect), defsMap(ctx)); } catch (e) { return false; }
 }
 
 // ---------------------------------------------------------------- the cube
@@ -94,16 +119,11 @@ function renderCube(need) {
     g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); st.axes = c.axes.slice(); syncAll(); } });
     kids.push(g);
   }
-  // Axis arrows in the corner.
-  kids.push(S('g', { class: 'legend', transform: 'translate(8 292)' },
-    S('text', { x: 0, y: 0, fill: AXIS_COLOR.poly, text: '↑ polymorphism' }),
-    S('text', { x: 128, y: 0, fill: AXIS_COLOR.oper, text: '↗ type operators' }),
-    S('text', { x: 268, y: 0, fill: AXIS_COLOR.dep, text: '→ dependent types' })));
   rc(svg, kids);
   rc($('axes'), P.AXES.map(a => h('label', { class: 'axis', style: `--c:${AXIS_COLOR[a.key]}` },
     h('input', { type: 'checkbox', checked: st.axes.includes(a.key) ? true : null, onchange: e => { st.axes = e.target.checked ? [...st.axes, a.key] : st.axes.filter(x => x !== a.key); syncAll(); } }),
     h('b', { text: a.sym }), ' ', a.name, h('span', { class: 'dim', text: ': ' + a.desc }))));
-  rc($('cornerNote'), h('span', {}, 'Current corner ', h('b', { class: 'lc', text: cur.id }), ' ', cur.name, '. Rules: (*,*)', st.axes.map(k => ' ' + P.AXES.find(a => a.key === k).sym).join(','), '.'));
+  rc($('cornerNote'), h('span', {}, h('b', { class: 'lc', text: cur.id }), ' ', cur.name));
 }
 
 // ---------------------------------------------------------------- editors
@@ -169,6 +189,12 @@ function check(ctxErr, expected, expErr) {
       mc.termOnly !== need ? h('div', { class: 'dim small', text: `The term alone needs ${mc.termOnly.id}; the context pushes it to ${need.id}.` }) : null));
   }
   rc(res, parts);
+  const exs = $('exStatus');
+  if (exs) {
+    const ok = exerciseSolved(r, ctx);
+    rc(exs, ok ? h('span', { class: 'ok', text: '✓ Solved' }) : null);
+    if (ok) markDone(st.lesson);
+  }
   renderEval(r.ok, ctx);
   rc($('deriv'), r.ok ? derivTree(r.tree, 0) : h('div', { class: 'dim', text: 'Fix the term to see its derivation.' }));
 }
@@ -378,16 +404,6 @@ window.addEventListener('keydown', e => {
   if (/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
   if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); st.term = P.setAt(st.term, st.sel, P.Hole()); syncAll(); }
 });
-
-// Postfix help
-(function wordsHelp() {
-  const row = (name, w) => h('div', { class: 'word' }, h('code', { text: name }), ' ', h('span', { class: 'dim', text: w.sig }), h('div', { class: 'muted', text: w.doc }));
-  rc($('pfWords'), h('p', { class: 'muted', text: 'Read left to right: each word takes its arguments from the stack and pushes its result. A name that is not a word is pushed as a variable. Exactly one term must be left at the end: that is the term being checked.' }),
-    Object.entries(P.VOCAB).map(([n, w]) => row(n, w)),
-    h('p', { class: 'muted', text: 'Example: the polymorphic identity λA:*. λx:A. x is' }), h('pre', { text: 'A * x A x lam lam' }),
-    h('p', { class: 'muted', text: 'Core stack words (dup, swap, over, drop, rot, : name … ;) work too, so a repeated piece can be named:' }),
-    h('pre', { text: ': endo dup -> ;    \\ ( A -- A→A )\nA * x A endo x lam lam    \\ λA:*. λx:A→A. x' }));
-})();
 
 // ---------------------------------------------------------------- start
 const saved = load();

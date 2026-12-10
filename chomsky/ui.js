@@ -26,6 +26,7 @@ function setAttrs(e, attrs) {
     if (k.startsWith('on') && typeof v === 'function') e.addEventListener(k.slice(2), v);
     else if (k === 'class') e.setAttribute('class', v);
     else if (k === 'text') e.textContent = v;
+    else if (k === 'html') e.innerHTML = v;
     else if (k === 'style' && typeof v === 'object') Object.assign(e.style, v);
     else if (k === 'dataset') Object.assign(e.dataset, v);
     else e.setAttribute(k, v === true ? '' : v);
@@ -91,16 +92,6 @@ function wireScript(area, msg, parse, apply) {
     if (e.key === 'Tab') { e.preventDefault(); const s = area.selectionStart; area.setRangeText('  ', s, area.selectionEnd, 'end'); }
   });
 }
-function wordsHelp(box, vocab) {
-  const row = (name, w) => h('div', { class: 'word' }, h('code', { text: name }), ' ', h('span', { class: 'dim', text: w.sig }), h('div', { class: 'muted', text: w.doc }));
-  rc(box, 
-    h('p', { class: 'muted' }, 'Words run left to right on a stack. Anything that is not a word is pushed as a symbol; quote it ("edge") if it clashes. ', h('code', { text: '\\' }), ' starts a comment line, ', h('code', { text: '( … )' }), ' is an inline comment, ', h('code', { text: ': name … ;' }), ' defines a word, ', h('code', { text: '[ … ]' }), ' is a quotation for ', h('code', { text: 'times' }), ', ', h('code', { text: 'for' }), ' and ', h('code', { text: 'if' }), '.'),
-    h('h4', { text: 'This editor' }), ...Object.entries(vocab).map(([n, w]) => row(n, w)),
-    h('h4', { text: 'Core' }), ...Object.entries(Postfix.CORE).map(([n, w]) => row(n, w)),
-    h('p', { class: 'muted' }, 'Example: a chain of 5 states, each linked to the next on a:'),
-    h('pre', { text: ': st "s" swap cat ;\n[ dup st swap 1 + st a edge ] 5 for' }));
-}
-
 // Example pickers with saved setups.
 function fillExamples(sel, list, kind) {
   const saved = store.get('saved', []).filter(s => s.kind === kind);
@@ -136,14 +127,15 @@ function saveBox(box, kind, getScript, getName, onSaved) {
 // =====================================================================
 // Tabs
 // =====================================================================
-const TABS = ['hierarchy', 'automata', 'grammars', 'regex'];
+const TABS = ['learn', 'hierarchy', 'automata', 'grammars', 'regex'];
 function showTab(name) {
-  if (!TABS.includes(name)) name = 'hierarchy';
+  if (!TABS.includes(name)) name = 'learn';
   for (const t of TABS) $('tab-' + t).hidden = t !== name;
   for (const b of document.querySelectorAll('#tabs button')) b.setAttribute('aria-selected', b.dataset.tab === name);
   if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
   store.set('tab', name);
   if (name === 'automata') requestAnimationFrame(() => renderCanvas(true));
+  if (window.CHL) CHL.placeCard(name);
 }
 document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
 window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
@@ -586,12 +578,7 @@ function renderSel() {
       h('button', { class: 'btn sm', text: '→ Edge from here', onclick: () => { setTool('edge'); A.pendingFrom = id; renderCanvas(); hint(`Tap the state the edge from ${id} goes to.`); } }),
       h('button', { class: 'btn sm', text: 'Delete', onclick: () => deleteState(id) }));
   } else {
-    rc(bar, h('span', { class: 'dim', text: {
-      move: 'Drag states to move them. Tap a state to select it, tap an edge to edit its labels, double-tap a state to toggle accepting.',
-      state: 'Tap empty canvas to add a state.',
-      edge: 'Drag from one state to another (or tap one, then the other). Drag a state onto itself for a loop: tap it twice.',
-      delete: 'Tap a state or an edge to delete it.'
-    }[A.tool] }));
+    rc(bar, A.tool === 'edge' ? h('span', { class: 'dim', text: 'Drag from one state to another, or tap one and then the other. Tap a state twice for a loop.' }) : null);
   }
 }
 function renderFaTools() {
@@ -717,11 +704,11 @@ function loadMachineScript(script, name) {
 $('mExamples').addEventListener('change', e => {
   const v = e.target.value; e.target.value = '';
   if (!v) return;
-  if (v.startsWith('saved:')) { const s = store.get('saved', []).find(x => x.kind === 'machine' && x.name === v.slice(6)); if (s) loadMachineScript(s.script, s.name); return; }
+  if (v.startsWith('saved:')) { const s = store.get('saved', []).find(x => x.kind === 'machine' && x.name === v.slice(6)); if (s) { loadMachineScript(s.script, s.name); showExampleNote(null); } return; }
   const ex = EX.machines.find(x => x.id === v);
-  if (ex) { loadMachineScript(ex.script); hint(ex.desc); showExampleNote(ex); }
+  if (ex) { loadMachineScript(ex.script); showExampleNote(ex); }
 });
-function showExampleNote(ex) { $('mHint').textContent = ex.desc; $('mHint').classList.add('show'); clearTimeout(hint.t); hint.t = setTimeout(() => $('mHint').classList.remove('show'), 9000); }
+function showExampleNote(ex) { $('mAbout').textContent = ex ? ex.desc : ''; }
 $('mNew').addEventListener('change', e => {
   const f = e.target.value; e.target.value = '';
   if (!f) return;
@@ -731,15 +718,14 @@ $('mNew').addEventListener('change', e => {
   M.start = M.states[0].id;
   A.name = null;
   setMachine(M);
+  showExampleNote(null);
   setTool('state');
   hint('Tap the canvas to add states, then use the → Edge tool.');
 });
 $('mUndo').onclick = () => undoM(false);
 $('mRedo').onclick = () => undoM(true);
 $('mLayout').onclick = () => commitM(M => MX.layout(M)) || renderCanvas(true);
-A.refreshSave = saveBox($('mSaveBox'), 'machine', () => MX.toScript(A.M), () => A.name || A.M.name, name => { A.name = name; wordsHelp($('mWords'), MX.VOCAB);
-wordsHelp($('gWords'), GX.VOCAB);
-fillExamples($('mExamples'), EX.machines, 'machine'); });
+A.refreshSave = saveBox($('mSaveBox'), 'machine', () => MX.toScript(A.M), () => A.name || A.M.name, name => { A.name = name; fillExamples($('mExamples'), EX.machines, 'machine'); });
 
 // =====================================================================
 // Grammar editor
@@ -901,8 +887,9 @@ function renderGClass() {
   const c = GX.classify(G.G);
   rc($('gBadge'), h('span', { class: 'lvl l' + c.type, text: LEVEL_NAMES[c.type] }), ' ', h('b', { text: c.label }), ' ', h('span', { class: 'dim', text: G.G.name ? '· ' + G.G.name : '' }));
   const automaton = { 3: 'finite automaton', 2: 'pushdown automaton', 1: 'linear bounded automaton', 0: 'Turing machine' }[c.type];
-  rc($('gClass'), h('ul', {}, c.why.map(t => h('li', { text: t }))),
-    h('p', { class: 'muted', text: `Grammars of this form generate exactly the languages a ${automaton} accepts. The type describes the grammar as written: a language can have grammars of several types, and its class is the most restrictive one that works.` }));
+  rc($('gClass'), h('details', {}, h('summary', { class: 'dim', text: `Why ${c.label.toLowerCase()}?` }),
+    h('ul', {}, c.why.map(t => h('li', { text: t }))),
+    h('p', { class: 'muted', text: `Grammars of this form generate exactly the languages a ${automaton} accepts. The type is about the grammar as written; a language’s class is the most restrictive type of grammar that can generate it.` })));
 }
 
 // ----- derivation explorer -----
@@ -1028,11 +1015,11 @@ function loadGrammarScript(script, name) {
 $('gExamples').addEventListener('change', e => {
   const v = e.target.value; e.target.value = '';
   if (!v) return;
-  if (v.startsWith('saved:')) { const s = store.get('saved', []).find(x => x.kind === 'grammar' && x.name === v.slice(6)); if (s) loadGrammarScript(s.script, s.name); return; }
+  if (v.startsWith('saved:')) { const s = store.get('saved', []).find(x => x.kind === 'grammar' && x.name === v.slice(6)); if (s) { loadGrammarScript(s.script, s.name); $('gAbout').textContent = ''; } return; }
   const ex = EX.grammars.find(x => x.id === v);
-  if (ex) { loadGrammarScript(ex.script); $('gClass').prepend(h('p', { class: 'ex-desc', text: ex.desc })); }
+  if (ex) { loadGrammarScript(ex.script); $('gAbout').textContent = ex.desc; }
 });
-$('gNew').onclick = () => { G.name = null; setGrammar({ name: '', start: 'S', rules: [{ lhs: 'S', rhs: '' }], input: '' }); G.sel = 0; renderRules(); };
+$('gNew').onclick = () => { G.name = null; $('gAbout').textContent = ''; setGrammar({ name: '', start: 'S', rules: [{ lhs: 'S', rhs: '' }], input: '' }); G.sel = 0; renderRules(); };
 G.refreshSave = saveBox($('gSaveBox'), 'grammar', () => GX.toScript(G.G), () => G.name || G.G.name, name => { G.name = name; fillExamples($('gExamples'), EX.grammars, 'grammar'); });
 
 // =====================================================================
@@ -1124,7 +1111,7 @@ function exLabel(x) {
 }
 function openEx(x) {
   if (x.m) { const ex = EX.machines.find(e => e.id === x.m); loadMachineScript(ex.script); showTab('automata'); showExampleNote(ex); }
-  else if (x.g) { const ex = EX.grammars.find(e => e.id === x.g); loadGrammarScript(ex.script); showTab('grammars'); $('gClass').prepend(h('p', { class: 'ex-desc', text: ex.desc })); }
+  else if (x.g) { const ex = EX.grammars.find(e => e.id === x.g); loadGrammarScript(ex.script); showTab('grammars'); $('gAbout').textContent = ex.desc; }
   else if (x.r) { $('rInput').value = x.r; showTab('regex'); }
 }
 function hierInfo(b) {
@@ -1133,6 +1120,7 @@ function hierInfo(b) {
     b.grammar ? h('p', {}, h('b', { text: 'Grammar rules: ' }), h('code', { text: b.grammar })) : null,
     b.machine ? h('p', {}, h('b', { text: 'Machine: ' }), b.machine) : null,
     h('ul', {}, b.info.map(t => h('li', { text: t }))),
+    b.ex.some(x => x.info) ? h('p', { class: 'muted' }, 'Example: ', b.ex.filter(x => x.info).map(x => x.t).join(', ')) : null,
     h('div', { class: 'chips' }, b.ex.filter(x => !x.info).map(x => h('button', { class: 'btn sm', text: exLabel(x) + ' →', onclick: () => openEx(x) }))));
   document.querySelectorAll('.band').forEach(e => e.classList.toggle('sel', e.dataset.id === b.id));
 }
@@ -1142,13 +1130,12 @@ function renderHier() {
     const b = BANDS[i];
     const el = h('div', { class: 'band ' + b.cls, dataset: { id: b.id } },
       h('div', { class: 'band-head' }, h('b', { text: b.name }), h('span', { class: 'dim', text: ' ' + b.sub })),
-      h('div', { class: 'chips' }, b.ex.map(x => x.info ? h('span', { class: 'chip-info', text: x.t }) : h('button', { class: 'exchip', text: exLabel(x), onclick: e => { e.stopPropagation(); openEx(x); } }))),
       inner);
     el.addEventListener('click', e => { e.stopPropagation(); hierInfo(b); });
     inner = el;
   }
   rc($('hier'), 
-    h('p', { class: 'muted intro' }, 'Each ring contains the ones inside it. ', h('b', { text: 'Generators' }), ' (grammars) produce the words of a language; ', h('b', { text: 'acceptors' }), ' (automata) decide whether a word belongs. At each level of the Chomsky hierarchy the two have exactly the same power. Tap a ring to read about it, or an example to open it.'),
+    h('p', { class: 'muted intro' }, 'Each class of languages contains the ones inside it. Tap a ring to see its grammars, machines and examples.'),
     inner);
   hierInfo(BANDS.find(b => b.id === 'reg'));
 }
@@ -1164,8 +1151,6 @@ window.addEventListener('keydown', e => {
 });
 window.addEventListener('resize', debounce(() => { if (!$('tab-automata').hidden) renderCanvas(true); }, 150));
 
-wordsHelp($('mWords'), MX.VOCAB);
-wordsHelp($('gWords'), GX.VOCAB);
 fillExamples($('mExamples'), EX.machines, 'machine');
 fillExamples($('gExamples'), EX.grammars, 'grammar');
 renderHier();
@@ -1180,6 +1165,6 @@ brLoad(EX.backrefs[1]);
   setGrammar(rg && rg.ok && rg.G.rules.length ? rg.G : GX.fromScript(EX.grammars[2].script).G, { noUndo: true });
 }
 setTool('move');
-showTab(location.hash.slice(1) || store.get('tab', 'hierarchy'));
-window.CHUI = { A, G, showTab, loadMachineScript, loadGrammarScript };
+showTab(location.hash.slice(1) || store.get('tab', 'learn'));
+window.CHUI = { A, G, h, rc, store, showTab, loadMachineScript, loadGrammarScript, setMachine, showExampleNote, hint, renderSim };
 })();
