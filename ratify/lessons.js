@@ -3,7 +3,7 @@
 //
 // Step fields
 //   id        stable key (used in the URL hash and saved progress)
-//   part      'Start' | 'Interpreter' | 'Compiler' | 'Next'
+//   part      'Start' | 'Interpreter' | 'Compiler' | 'Native' | 'Next'
 //   title     short name for the step list
 //   body      lesson text (HTML)
 //   explore   { kind, ...options } for ui.js, or null
@@ -86,6 +86,7 @@ const STEPS = [
 <div class="map">
   <div><b>Part 1 · Interpreter</b><span>source → tokens → tree → stack machine → definitions → matching → outputs</span></div>
   <div><b>Part 2 · Compiler</b><span>tree → bytecode → virtual machine · definitions → JavaScript · constant lists · measure</span></div>
+  <div><b>Part 3 · Native code</b><span>no VM: WebAssembly bytes · values in memory · instructions · a runtime system</span></div>
 </div>
 <p class="dim">This is the 2020 version of Ratify (the <code>ratify_py</code> interpreter and write-up in The Sterling Python Archive). Later sketches of the language added more symbols; they're listed at the end.</p>` },
 
@@ -204,10 +205,50 @@ const STEPS = [
 </table>
 <p>Expect compiled definitions to help call-heavy programs like <i>Count to 999</i>, and folding to help data-heavy ones like <i>tally multiplication</i>. Neither helps everywhere: find out where the time goes before optimising (that's why step 8 came first).</p>` },
 
-{ id: 'next', part: 'Next', title: 'Where next', explore: { kind: 'repl', examples: ['basics', 'booleans', 'lazyNot', 'stackTools', 'eater', 'typical', 'count', 'multiply', 'forward'] }, exercise: null, body: `
-<p>You've built a complete interpreter and a small optimising compiler for a real language. Some directions from here:</p>
+{ id: 'below', part: 'Native', title: 'Below the VM', explore: { kind: 'wasm', examples: ['booleans', 'basics', 'count'] }, exercise: 'leb128', body: `
+<p>The bytecode VM from step 9 is itself an interpreter: a loop that fetches an instruction, works out which one it is, and does it. Every instruction pays for that loop. Compiling definitions to JavaScript removed some of it, but JavaScript is still a high-level language running on someone else's machinery. Part 3 goes a layer lower and removes the VM entirely.</p>
+<p>The target is <b>WebAssembly</b>, a real instruction set with a compact binary format. The browser checks the bytes, compiles them to the processor's own machine code (x86-64 or ARM), and runs that. No interpreter of ours is left: the bytes this compiler writes <i>are</i> the program.</p>
+<p>Why not x86 machine code directly? A web page isn't allowed to run raw machine code, and WebAssembly is the lowest level a page can reach. It also keeps the course portable and safe. Every idea here (binary encoding, memory layout, calling conventions, a runtime system) carries over to native code. For the next layer down, sonus's <a href="https://github.com/sonusario/scratch_dump/tree/main/rust_handwritten_signed_exe" target="_blank" rel="noopener">hand-written Windows executable</a> tutorial types the machine-code bytes of a program by hand.</p>
+<p>A module starts with the 4 bytes <code>\\0asm</code> and a version number, followed by <b>sections</b>. Each section is an id byte, a size, and the contents: types, imports, functions, a table, memory, globals, exports, elements, code and data. The explorer colours every byte by the section it belongs to.</p>
+<p>Almost every number in the format is written as <b>LEB128</b>, a variable-length encoding: 7 bits per byte, low bits first, with the top bit meaning “more bytes follow”. Small numbers, which are the common case, take one byte. Signed numbers (such as <code>i32.const -1</code>) use a variant that keeps the sign. Your first job is to write the encoder that the rest of the compiler leans on.</p>` },
+
+{ id: 'values', part: 'Native', title: 'Values in memory', explore: { kind: 'memory', examples: ['stackTools', 'basics', 'multiply'] }, exercise: 'encodeValue', body: `
+<p>WebAssembly knows only numbers (32- and 64-bit integers and floats) and one flat array of bytes, its <b>linear memory</b>. There are no strings, no arrays, no objects and no garbage collector. So before generating any code, the compiler has to decide how a Ratify value looks in memory. This choice is the <b>value representation</b>.</p>
 <ul class="rules">
-<li><b>Compile outputs too.</b> The VM still compiles every call's outputs at run time. Precompile each clause's template to bytecode with holes for its inputs.</li>
+<li>Every value fits in one 32-bit number.</li>
+<li>A <b>word</b> gets a small id at compile time (Ratify never creates new words while running, so the table of words is fixed). Its value is <code>id × 2 + 1</code>, which is always odd.</li>
+<li>A <b>list</b> is a block in memory, <code>[length, item, item, …]</code>, and its value is the block's address. Addresses are multiples of 4, so they're always even.</li>
+</ul>
+<p>The lowest bit is a <b>tag</b>: one bit-test tells a word from a list. Comparing two words is a single <code>i32.eq</code>; only lists need the deep <code>$equal</code>. Lisp and OCaml systems tag their values the same way.</p>
+<p>Memory is laid out in regions: a dispatch table (which function each word calls), the Ratify <b>value stack</b> with a pointer <code>sp</code>, the <b>data segment</b> where the compiler places the constant lists from step 11 before the program starts, and the <b>heap</b> for lists built at run time. The heap is a <b>bump allocator</b>: <code>hp</code> only ever moves forward and nothing is freed. That's fine for a lesson; a long-running system would add a garbage collector here.</p>
+<p>A list being built is a <b>frame</b> on the value stack: <code>fp</code> marks where it starts. When the list closes, the items from <code>fp</code> to <code>sp</code> move into a new heap block and its address is pushed. The explorer runs a program natively and shows the raw memory with each number decoded.</p>` },
+
+{ id: 'instructions', part: 'Native', title: 'Compiling to instructions', explore: { kind: 'wat', examples: ['booleans', 'count', 'typical', 'forward'] }, exercise: 'compileMatch', body: `
+<p>Now every piece of Ratify becomes WebAssembly instructions. WebAssembly is itself a stack machine, but its stack holds typed numbers for the instructions of a single function, and it's checked and compiled before anything runs. Ratify's own stack lives in memory and is reached through <code>sp</code>.</p>
+<table class="tbl">
+<tr><th>Ratify</th><th>becomes</th></tr>
+<tr><td>a word</td><td><code>i32.const &lt;value&gt;</code>, <code>call $push</code></td></tr>
+<tr><td>a constant list</td><td>its address in the data segment, pushed</td></tr>
+<tr><td>a list with live parts</td><td>save <code>fp</code>, code for its items one level deeper, <code>call $close</code></td></tr>
+<tr><td>a live <code>@</code> / <code>/@</code></td><td><code>i32.const &lt;depth&gt;</code>, <code>call $call_value</code></td></tr>
+<tr><td><code>(…) $</code> at the top</td><td>a store into the dispatch table</td></tr>
+</table>
+<p><b>Definitions become functions, two of each.</b> A function can only be called at depth 0 or depth 1, and which specials are live in its outputs depends on the depth, so the compiler makes one copy for each. This is <b>specialisation</b>: deciding at compile time what the interpreter checked every time. Each copy pops up to its number of inputs into locals. If all of them are present, each clause becomes a test followed by its outputs, with parameters read from locals. If some are missing, only a clause without conditions can match (step 5), and its missing parameters are simply left out.</p>
+<p><b>Calls are indirect.</b> <code>$call_value</code> looks up the word in the dispatch table and calls whatever function is stored there with <code>call_indirect</code>, or pushes the word back if nothing is. Because <code>$</code> is just a store into that table, calling a function before it's defined and redefining it both behave exactly as in the interpreter.</p>
+<p>Your part is the clause test: turn a clause's conditions into instructions that leave 1 or 0. It's the same reasoning as step 10's <code>===</code> and <code>eq</code>, one level lower.</p>` },
+
+{ id: 'native', part: 'Native', title: 'Running natively', explore: { kind: 'native', bench: true, examples: ['count', 'multiply', 'booleans', 'eater', 'stackTools', 'forward'] }, exercise: null, body: `
+<p>Compiled code leans on a small <b>runtime system</b>: hand-written WebAssembly functions that every program includes. They handle pushing and popping, allocation, building lists, deep equality, calls through the dispatch table, and one more job that can't be done ahead of time. A list that is <i>spilled</i> with <code>@</code>, or passed in as an input, is only known while the program runs, so <code>$eval_items</code> walks it item by item, much like Part 1's evaluator. Every compiler for a dynamic language ships a runtime like this; the more the compiler can prove, the less the runtime has to do.</p>
+<p>Outputs are no longer read back in. Compiled code simply does them, in order, which gives the same result because the interpreter reads outputs next anyway. A Ratify loop therefore becomes native calls nested inside each other. A very long loop can run out of call stack; WebAssembly's tail-call instruction (<code>return_call</code>) is the usual fix.</p>
+<p>Native code has no step counter, so the runtime keeps <b>fuel</b>: every call uses one unit, and running out stops the program with an error instead of freezing the page. Errors leave the module through an imported function, <code>fail</code>, which the page turns into a message.</p>
+<p>One limit: this compiler handles <i>static</i> Ratify. <code>$</code> must come straight after a literal definition list at the top level. A program that builds a definition at run time would need the whole definition parser inside the runtime, so the compiler says so instead.</p>
+<p>The native compiler was checked the same way as everything else, by differential testing. On about 1,500 randomly generated programs it matched the interpreter on every program it accepts. It refused only 6, all of which build definitions at run time. Run the bench on <i>Count to 999</i> and <i>tally multiplication</i>, and compare the native row with Part 2's best engine.</p>` },
+
+{ id: 'next', part: 'Next', title: 'Where next', explore: { kind: 'repl', examples: ['basics', 'booleans', 'lazyNot', 'stackTools', 'eater', 'typical', 'count', 'multiply', 'forward'] }, exercise: null, body: `
+<p>You've built a complete interpreter, an optimising compiler to a virtual machine, and a compiler to real WebAssembly for a real language. Some directions from here:</p>
+<ul class="rules">
+<li><b>Tail calls and a garbage collector.</b> Make Part 3's loops use <code>return_call</code> so they can run forever, and replace the bump allocator with a collector (or use WebAssembly's own GC types).</li>
+<li><b>Real machine code.</b> Emit x86-64 or ARM64 for the same design: the value representation and runtime carry over, and the new work is register allocation and an executable file format.</li>
 <li><b>Clause indexing.</b> <code>inc</code> tests up to ten clauses one by one. Generate a <code>switch</code> (or an object lookup) on the first input instead.</li>
 <li><b>Better errors.</b> Carry token positions from step 1 through the tree so an error can point at the source.</li>
 <li><b>Ratify in Ratify.</b> The archive has sonus's “Ratify interpreter in Ratify” (the <code>2Ratify</code> files, in a later dialect). A language that can run its own interpreter is <i>self-hosting</i>.</li>

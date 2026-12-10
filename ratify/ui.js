@@ -345,36 +345,138 @@ EXPLORERS.codegen = (opt) => {
 };
 
 EXPLORERS.bench = (opt) => {
-  const src = textarea(EXAMPLES[opt.examples[0]].src, 9);
+  const src = opt.srcEl || textarea(EXAMPLES[opt.examples[0]].src, 9);
   const out = h('div', {});
   const btn = h('button', { class: 'btn pri', text: 'Run the bench' });
-  const ENGINES = ['interpreter', 'bytecode', 'compiled', 'optimized'];
-  const NAMES = { interpreter: 'interpreter', bytecode: 'bytecode', compiled: 'compiled', optimized: 'optimised' };
-  const run = async () => {
+  const ENGINES = opt.engines || ['interpreter', 'bytecode', 'compiled', 'optimized'];
+  const NAMES = { interpreter: 'interpreter', bytecode: 'bytecode', compiled: 'compiled', optimized: 'optimised', native: 'native (WebAssembly)' };
+  const draw = rows => h('table', { class: 'tbl num' },
+    h('tr', {}, h('th', { text: 'engine' }), h('th', { text: 'ms / run' }), h('th', { text: 'speed-up' }), h('th', { text: 'steps / size' }), h('th', { text: 'same result' })),
+    rows.map(r => h('tr', {}, h('td', { text: NAMES[r.e] }), h('td', { text: r.ms == null ? '' : r.ms.toFixed(r.ms < 1 ? 3 : 1) }),
+      h('td', { text: r.ms == null || !rows[0].ms ? '' : (rows[0].ms / r.ms).toFixed(1) + '×' }), h('td', { text: r.work == null ? '' : typeof r.work === 'number' ? fmt(r.work) : r.work }),
+      h('td', { class: r.same ? 'okc' : 'badc', text: r.same == null ? '✗ ' + (r.err || '') : r.same ? '✓' : '✗ ' + (r.err || 'differs') }))));
+  const run = () => {
     btn.disabled = true;
-    const rows = [];
-    const table = h('table', { class: 'tbl num' });
-    out.replaceChildren(table, h('div', { class: 'dim small', text: 'Each engine runs the program repeatedly for about a quarter of a second.' }));
-    const draw = () => table.replaceChildren(h('tr', {}, h('th', { text: 'engine' }), h('th', { text: 'ms / run' }), h('th', { text: 'speed-up' }), h('th', { text: 'steps' }), h('th', { text: 'same result' })),
-      ...rows.map(r => h('tr', {}, h('td', { text: NAMES[r.e] }), h('td', { text: r.ms == null ? '…' : r.ms.toFixed(r.ms < 1 ? 3 : 1) }),
-        h('td', { text: r.ms == null || !rows[0].ms ? '' : (rows[0].ms / r.ms).toFixed(1) + '×' }), h('td', { text: r.work == null ? '' : fmt(r.work) }),
-        h('td', { class: r.same ? 'okc' : 'badc', text: r.same == null ? '' : r.same ? '✓' : '✗ ' + (r.err || 'differs') }))));
-    let base = null;
-    for (const e of ENGINES) {
-      const row = { e }; rows.push(row); draw();
-      await new Promise(res => setTimeout(res, 20));
-      let t = 0, n = 0, last;
-      while ((t < 250 && n < 500) || n < 2) { last = R.runWith(e, src.value, 400000); t += last.ms; n++; if (!last.ok) break; }
-      if (!base) base = last;
-      row.ms = t / n; row.work = last.work;
-      row.same = last.ok && base.ok && R.equal(last.stack, base.stack);
-      if (!last.ok) row.err = last.error.message;
-      draw();
-    }
-    btn.disabled = false;
+    out.replaceChildren(h('div', { class: 'dim', text: 'Timing ' + ENGINES.length + ' engines…' }));
+    worker.request({ type: 'bench', src: src.value, engines: ENGINES }, 30000).then(msg => {
+      const nat = msg.rows.find(r => r.e === 'native');
+      out.replaceChildren(draw(msg.rows), h('div', { class: 'dim small', text: 'Each engine runs the program repeatedly for about a quarter of a second, off the page in a worker.' +
+        (nat && nat.compileMs != null ? ` Native time includes setting up a fresh instance each run; compiling to WebAssembly took ${nat.compileMs.toFixed(1)} ms once.` : '') }));
+    }, err => out.replaceChildren(h('div', { class: 'status bad', text: String(err) }))).then(() => { btn.disabled = false; });
   };
   btn.addEventListener('click', run);
+  if (opt.srcEl) return h('div', { class: 'ex' }, h('div', { class: 'bar' }, h('span', { class: 'dim small', text: 'Times the program above with three engines.' }), h('span', { class: 'spacer' }), btn), out);
   return h('div', { class: 'ex' }, h('div', { class: 'bar' }, examplePicker(opt.examples, s => { src.value = s; }), h('span', { class: 'spacer' }), btn), src, out);
+};
+
+// ---------------------------------------------------------------- Part 3: native code
+const NV = window.RatifyNative;
+const hex2 = b => b.toString(16).padStart(2, '0');
+const hex8 = v => (v >>> 0).toString(16).padStart(8, '0');
+function compileOrError(src) {
+  try { return { c: NV.compileNative(src) }; } catch (e) { return { error: e.message }; }
+}
+
+EXPLORERS.wasm = (opt) => {
+  const src = textarea(EXAMPLES[opt.examples[0]].src, 6);
+  const out = h('div', {});
+  const SEC_NOTE = { header: 'magic “\\0asm” and version 1', type: 'function signatures', import: 'functions supplied by the page (fail)',
+    function: 'which signature each function has', table: 'slots for functions called indirectly', memory: 'linear memory size, in 64 KiB pages',
+    global: 'sp, fp, hp, fuel', export: 'names the page can use', element: 'what goes in the table slots', code: 'the instructions', data: 'constant lists, copied into memory at start' };
+  const run = () => {
+    const { c, error } = compileOrError(src.value);
+    if (error) { out.replaceChildren(h('div', { class: 'status bad', text: error })); return; }
+    const secs = [{ name: 'header', size: 8 }, ...c.sections];
+    const dump = NV.hexDump(c.bytes, c.sections);
+    out.replaceChildren(
+      h('div', { class: 'kpis' }, kpi(fmt(c.bytes.length), 'bytes in the module'), kpi(String(c.stats.functions), 'compiled functions'), kpi(String(c.symbols.length), 'distinct words')),
+      h('table', { class: 'tbl num secs' }, h('tr', {}, h('th', { text: 'section' }), h('th', { text: 'bytes' }), h('th', { text: 'holds' })),
+        secs.map(sc => h('tr', {}, h('td', {}, h('span', { class: 'sw s-' + sc.name }), sc.name), h('td', { text: fmt(sc.size) }), h('td', { class: 'left', text: SEC_NOTE[sc.name] || '' })))),
+      section('The module, byte by byte', h('pre', { class: 'code hex' }, dump.slice(0, 160).map(l => h('div', {},
+        h('span', { class: 'dim', text: l.offset.toString(16).padStart(5, '0') + '  ' }),
+        ...l.bytes.map(x => h('span', { class: 's-' + x.sec, title: x.sec, text: hex2(x.b) + ' ' })))),
+        dump.length > 160 ? h('div', { class: 'dim', text: `… ${fmt(c.bytes.length - 160 * 16)} more bytes` }) : null)));
+  };
+  onRunKey(src, run);
+  setTimeout(run);
+  return h('div', { class: 'ex' }, h('div', { class: 'bar' }, examplePicker(opt.examples, s => { src.value = s; run(); }), h('span', { class: 'spacer' }), h('button', { class: 'btn pri', onclick: run, text: 'Compile' })), src, out);
+};
+
+EXPLORERS.memory = (opt) => {
+  const src = textarea(EXAMPLES[opt.examples[0]].src, 6);
+  const out = h('div', {});
+  const run = () => {
+    out.replaceChildren(h('div', { class: 'dim', text: 'Running…' }));
+    worker.request({ type: 'native', src: src.value }, 8000).then(({ result: r }) => {
+      if (r.compileError) { out.replaceChildren(h('div', { class: 'status bad', text: r.compileError })); return; }
+      if (!r.ok) { out.replaceChildren(h('div', { class: 'status bad', text: r.error })); return; }
+      const L = r.layout, sym = v => r.symbols[v >>> 1];
+      const heap = r.raw.heap, H = L.HEAP;
+      const at = a => (a >= H && (a - H) / 4 < heap.length) ? heap[(a - H) / 4] : null;
+      const meaning = v => (v & 1) ? `word “${sym(v)}”` : `list at ${v}` + (v >= H ? '' : v >= L.DATA ? ' (data)' : '');
+      const blocks = [];
+      for (let a = H; a < Math.min(r.hp, H + 4 * heap.length) && blocks.length < 40; ) {
+        const n = at(a); if (n == null) break;
+        const items = []; for (let i = 1; i <= n; i++) items.push(at(a + 4 * i));
+        blocks.push(h('tr', {}, h('td', { text: String(a) }), h('td', { text: String(n) }),
+          h('td', { class: 'left mono', text: items.slice(0, 8).map(v => v == null ? '?' : (v & 1) ? sym(v) : '@' + v).join(' ') + (n > 8 ? ' …' : '') })));
+        a += 4 * (n + 1);
+      }
+      out.replaceChildren(
+        section('Stack, decoded', h('div', { class: 'stackbox' }, stackView(r.stack))),
+        section(`Stack in memory (from address ${L.STACK})`, h('table', { class: 'tbl mem' },
+          h('tr', {}, h('th', { text: 'address' }), h('th', { text: 'i32 (hex)' }), h('th', { text: 'low bit' }), h('th', { text: 'means' })),
+          r.raw.stackWords.slice(0, 24).map((v, i) => h('tr', {}, h('td', { text: String(L.STACK + 4 * i) }), h('td', { class: 'mono', text: hex8(v) }),
+            h('td', { text: String(v & 1) }), h('td', { class: 'left', text: meaning(v) }))))),
+        section(`Heap blocks (from address ${H}; ${fmt(r.heapBytes)} bytes used, never freed)`, blocks.length ? h('table', { class: 'tbl mem' },
+          h('tr', {}, h('th', { text: 'address' }), h('th', { text: 'length' }), h('th', { text: 'items (@n = list at n)' })), blocks) : h('div', { class: 'dim', text: 'No lists were built at run time.' })),
+        h('div', { class: 'dim small', text: `Memory map: dispatch table at ${L.DISPATCH}, value stack ${L.STACK}–${L.STACK_END}, constant lists ${L.DATA}–${L.DATA_END}, heap from ${H}.` }));
+    }, err => out.replaceChildren(h('div', { class: 'status bad', text: String(err) })));
+  };
+  onRunKey(src, run);
+  setTimeout(run);
+  return h('div', { class: 'ex' }, h('div', { class: 'bar' }, examplePicker(opt.examples, s => { src.value = s; run(); }), h('span', { class: 'spacer' }), h('button', { class: 'btn pri', onclick: run, text: 'Compile and run' })), src, out);
+};
+
+EXPLORERS.wat = (opt) => {
+  const src = textarea(EXAMPLES[opt.examples[0]].src, 7);
+  const out = h('div', {});
+  const run = () => {
+    const { c, error } = compileOrError(src.value);
+    if (error) { out.replaceChildren(h('div', { class: 'status bad', text: error })); return; }
+    const mine = c.functions.filter(f => !f.runtime && !/^\$get_/.test(f.name)), rt = c.functions.filter(f => f.runtime);
+    out.replaceChildren(
+      h('div', { class: 'dim small', text: `${mine.length} functions compiled from this program, plus ${rt.length} runtime functions every program includes. Shown as WebAssembly text; the module holds the same thing as bytes.` }),
+      ...mine.map((f, i) => h('details', { class: 'gen', open: i < 3 || null }, h('summary', {}, h('code', { text: f.name }), h('span', { class: 'dim', text: `  ${f.size} bytes  ` + (f.note ? '· ' + clipText(f.note, 60) : '') })),
+        h('pre', { class: 'code js', text: f.wat }))),
+      h('details', { class: 'gen' }, h('summary', {}, h('b', { text: 'Runtime' }), h('span', { class: 'dim', text: ` · ${rt.length} functions` })),
+        ...rt.map(f => h('details', { class: 'gen sub' }, h('summary', {}, h('code', { text: f.name }), h('span', { class: 'dim', text: '  ' + f.note })), h('pre', { class: 'code js', text: f.wat })))));
+  };
+  onRunKey(src, run);
+  setTimeout(run);
+  return h('div', { class: 'ex' }, h('div', { class: 'bar' }, examplePicker(opt.examples, s => { src.value = s; run(); }), h('span', { class: 'spacer' }), h('button', { class: 'btn pri', onclick: run, text: 'Compile' })), src, out);
+};
+const clipText = (t, n) => t.length > n ? t.slice(0, n - 1) + '…' : t;
+
+EXPLORERS.native = (opt) => {
+  const src = textarea(EXAMPLES[opt.examples[0]].src, 9);
+  const out = h('div', {});
+  const run = () => {
+    out.replaceChildren(h('div', { class: 'dim', text: 'Compiling and running…' }));
+    worker.request({ type: 'native', src: src.value }, 8000).then(({ result: r }) => {
+      if (r.compileError) { out.replaceChildren(h('div', { class: 'status bad', text: 'Not compiled: ' + r.compileError })); return; }
+      out.replaceChildren(
+        section('Native result', h('div', { class: 'stackbox' }, r.ok ? stackView(r.stack) : h('span', { class: 'bad', text: r.error }))),
+        h('div', { class: 'status ' + (r.same ? 'ok' : (r.ok || r.interp.ok) ? 'bad' : '') }, r.same ? 'Same stack as the interpreter.' :
+          !r.ok && !r.interp.ok ? 'Both the interpreter and the native code stopped with an error.' : 'Differs from the interpreter: ' + (r.interp.ok ? R.show(r.interp.stack) : r.interp.error)),
+        h('div', { class: 'kpis' }, kpi(fmt(r.size), 'bytes of WebAssembly'), kpi(r.codegenMs.toFixed(1) + ' ms', 'our compiler'), kpi(r.engineMs.toFixed(1) + ' ms', "the engine's compiler"),
+          kpi(r.runMs.toFixed(2) + ' ms', 'running'), kpi(fmt(r.heapBytes), 'heap bytes used')));
+    }, err => out.replaceChildren(h('div', { class: 'status bad', text: String(err) })));
+  };
+  onRunKey(src, run);
+  setTimeout(run);
+  return h('div', { class: 'ex' }, h('div', { class: 'bar' }, examplePicker(opt.examples, s => { src.value = s; run(); }), h('span', { class: 'spacer' }), h('button', { class: 'btn pri', onclick: run, text: 'Compile and run' })), src, out,
+    opt.bench ? h('div', { class: 'sec' }, h('div', { class: 'sec-h', text: 'Bench' }), EXPLORERS.bench({ examples: opt.examples, srcEl: src, engines: ['interpreter', 'optimized', 'native'] })) : null);
 };
 
 // The learner's own interpreter, run in a worker.
@@ -410,10 +512,14 @@ EXPLORERS.yours = (opt, step) => {
 
 // ---------------------------------------------------------------- worker
 const worker = {
-  w: null, pending: null,
+  w: null, pending: null, seq: 0,
   start() {
     this.w = new Worker('worker.js');
-    this.w.onmessage = e => { const p = this.pending; this.pending = null; if (p) { clearTimeout(p.timer); p.resolve(e.data); } };
+    this.w.onmessage = e => {
+      const p = this.pending;
+      if (!p || e.data.rid !== p.rid) return;          // an answer to a request that was replaced
+      this.pending = null; clearTimeout(p.timer); p.resolve(e.data);
+    };
     this.w.onerror = e => { const p = this.pending; this.pending = null; if (p) { clearTimeout(p.timer); p.reject('Error: ' + (e.message || 'worker failed')); } e.preventDefault(); };
   },
   post(msg) { if (!this.w) this.start(); this.w.postMessage(msg); },
@@ -425,8 +531,9 @@ const worker = {
         this.pending = null; this.w.terminate(); this.w = null;
         reject(`Stopped after ${ms / 1000} seconds (an endless loop?).`);
       }, ms);
-      this.pending = { resolve, reject, timer };
-      this.w.postMessage(msg);
+      const rid = ++this.seq;
+      this.pending = { resolve, reject, timer, rid };
+      this.w.postMessage(Object.assign({ rid }, msg));
     });
   }
 };
@@ -492,12 +599,13 @@ const nav = $('steps'), lesson = $('lesson'), exploreBox = $('explore'), exBox =
 const navToggle = $('stepsToggle');
 let current = 0, tab = 'explore';
 
+const PART_NAMES = { Interpreter: 'Part 1 · Interpreter', Compiler: 'Part 2 · Compiler', Native: 'Part 3 · Native code' };
 function passed(s) { return s.exercise && store.get('pass-' + s.exercise) === '1'; }
 function drawNav() {
   const groups = [];
   let last = null;
   STEPS.forEach((s, i) => {
-    if (s.part !== last) { groups.push(h('div', { class: 'part-h', text: s.part === 'Interpreter' ? 'Part 1 · Interpreter' : s.part === 'Compiler' ? 'Part 2 · Compiler' : s.part })); last = s.part; }
+    if (s.part !== last) { groups.push(h('div', { class: 'part-h', text: PART_NAMES[s.part] || s.part })); last = s.part; }
     groups.push(h('a', { href: '#' + s.id, class: 'step' + (i === current ? ' on' : ''), 'aria-current': i === current ? 'step' : null },
       h('span', { class: 'n', text: String(i) }), h('span', { class: 't', text: s.title }),
       s.exercise ? h('span', { class: 'chk' + (passed(s) ? ' ok' : ''), title: passed(s) ? 'exercise passed' : 'has an exercise', text: passed(s) ? '✓' : '○' }) : null));
@@ -511,7 +619,7 @@ function show(i, focusTop) {
   const s = STEPS[current];
   document.title = `${s.title} · Ratify · CS Explorations`;
   lesson.replaceChildren(
-    h('div', { class: 'kicker', text: s.part === 'Interpreter' ? `Part 1 · Interpreter · step ${current}` : s.part === 'Compiler' ? `Part 2 · Compiler · step ${current}` : `Step ${current}` }),
+    h('div', { class: 'kicker', text: PART_NAMES[s.part] ? `${PART_NAMES[s.part]} · step ${current}` : `Step ${current}` }),
     h('h1', { text: s.title }),
     h('div', { class: 'body', html: s.body }),
     h('div', { class: 'pager' },
