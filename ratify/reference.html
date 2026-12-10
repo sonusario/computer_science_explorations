@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ratify reference · CS Explorations</title>
+<meta name="description" content="Reference for the Ratify language (2020 dialect) and for the interpreter and compiler code of the Ratify exploration.">
+<meta name="theme-color" content="#0f1218">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="stylesheet" href="../shared/shell.css">
+<link rel="stylesheet" href="ratify.css">
+<style>
+  .doc { display: grid; grid-template-columns: 220px minmax(0, 760px); gap: 0 32px; padding: 0 20px; }
+  .toc { position: sticky; top: 46px; align-self: start; padding: 20px 0; font-size: 13px; max-height: calc(100vh - 46px); overflow-y: auto; }
+  .toc a { display: block; color: var(--mute); text-decoration: none; padding: 3px 0; }
+  .toc a:hover { color: var(--text); }
+  .toc .sub { padding-left: 12px; font-size: 12.5px; }
+  .toc b { display: block; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); margin: 12px 0 4px; }
+  .doc main { padding: 20px 0 60px; font-size: 14.5px; line-height: 1.6; }
+  .doc h1 { font-size: 24px; margin: 0 0 6px; }
+  .doc h2 { font-size: 19px; margin: 34px 0 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+  .doc h3 { font-size: 15px; margin: 22px 0 6px; color: var(--acc); }
+  .doc p { margin: 0 0 10px; }
+  .doc code { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+  .doc pre.code code, .doc .tbl code { border: 0; background: none; padding: 0; }
+  .doc pre.code { max-height: none; margin: 6px 0 12px; }
+  .doc ul { padding-left: 20px; margin: 0 0 10px; }
+  .api { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 0 0 10px; background: var(--panel); }
+  .api > code:first-child { display: block; background: none; border: 0; padding: 0; color: var(--acc); font-size: 13px; margin-bottom: 4px; }
+  .api p { margin: 0 0 4px; color: var(--mute); font-size: 13.5px; }
+  @media (max-width: 760px) { .doc { display: block; padding: 0 14px; } .toc { position: static; max-height: none; padding-bottom: 0; } }
+</style>
+</head>
+<body data-about-title="the Ratify reference" data-about-text="Reference for the Ratify language and for the interpreter and compiler built in the Ratify exploration.">
+<header class="topbar">
+  <a class="brand" href="../" title="All explorations"><img src="../icon.svg" alt=""><span class="brand-text">CS Explorations</span></a>
+  <span class="crumb">/ <a href="./" class="toplink">Ratify</a> / Reference</span>
+  <span class="spacer"></span>
+  <a class="toplink" href="./">Course</a>
+  <button class="about-btn" data-about>About</button>
+</header>
+<div class="doc">
+<nav class="toc" aria-label="Contents">
+  <b>Language</b>
+  <a href="#overview">Overview</a>
+  <a href="#lexical">Tokens</a>
+  <a href="#grammar">Grammar</a>
+  <a href="#evaluation">Evaluation</a>
+  <a href="#definitions">Definitions</a>
+  <a href="#calls">Calls</a>
+  <a href="#sessions">Sessions</a>
+  <a href="#errors">Errors</a>
+  <a href="#idioms">Idioms</a>
+  <a href="#quirks">Differences from the original</a>
+  <a href="#later">Later dialects</a>
+  <b>Implementation</b>
+  <a href="#files">Files</a>
+  <a href="#types">Data shapes</a>
+  <a href="#api-interp">Interpreter API</a>
+  <a href="#api-compiler">Compiler API</a>
+  <a href="#bytecode">Bytecode</a>
+  <a href="#codegen">Generated code</a>
+  <a href="#engines">Engines</a>
+  <a href="#exercises">Exercises and worker</a>
+  <a href="#extend">Adding a step</a>
+  <b>Terms</b>
+  <a href="#glossary">Glossary</a>
+</nav>
+<main>
+<h1>Ratify reference</h1>
+<p class="muted">The language as the course implements it, then the code that implements it. Source: <a href="https://github.com/sonusario/computer_science_explorations/tree/main/ratify" target="_blank" rel="noopener"><code>ratify/</code></a> in this site's repository.</p>
+
+<h2 id="overview">Overview</h2>
+<p>Ratify is a stack-based term-rewriting language by sonus. This page describes the 2020 dialect: the <code>ratify_py</code> interpreter and its write-up of January 17, 2020, in <a href="https://github.com/sonusario/The-Sterling-Python-Archive/tree/main/The-Archive/ratify/ratify_py" target="_blank" rel="noopener">The Sterling Python Archive</a>. Its influences, in the original's words, are the lambda calculus (the leading factor), Forth and Lisp, and the interpreter started from Peter Norvig's <i>lispy</i>.</p>
+<p>A program is a sequence of <b>expressions</b>. An expression is a <b>word</b> or a <b>list</b> of expressions. Running a program changes a stack of expressions. A function is a list of rewrite rules: when a rule's conditions match the function's inputs, the rule's outputs replace them in the program, and they're read next.</p>
+<p>The name: first “condi” (for the conditional arrows), then “ify”, then “@ify” once <code>@</code> dominated, and finally <b>Ratify</b>, “to give formal consent, making it officially valid”, which fits writing declarations. The mascot, naturally, is a rat.</p>
+
+<h2 id="lexical">Tokens</h2>
+<ul>
+<li><b>Specials</b>: <code>(</code> <code>)</code> <code>/@</code> <code>@</code> <code>$</code> <code>-&gt;</code>. They form tokens of their own wherever they appear, with or without spaces. <code>/@</code> is matched before <code>@</code>.</li>
+<li><b>Whitespace</b> (spaces, tabs, newlines) separates tokens and is otherwise ignored, so code can be laid out freely.</li>
+<li><b>Words</b>: every other run of characters. <code>1+1</code> is one word; <code>1 +1</code> is two; <code>a@b</code> is <code>a</code> <code>@</code> <code>b</code>. Quote marks are ordinary characters, so <code>' hello'</code> is the two words <code>'</code> and <code>hello'</code>. There are no comments, numbers or strings: every word is just text.</li>
+</ul>
+
+<h2 id="grammar">Grammar</h2>
+<pre class="code"><code>program    ::= expression*
+expression ::= word | "(" expression* ")"
+word       ::= any token other than "(" and ")"       (so @ /@ $ -&gt; are words to the reader)
+definition ::= "(" "(" name* ")" name clause+ ")"     (checked when $ runs, not when read)
+clause     ::= "(" name* "-&gt;" expression* ")"           (no conditions, or one per parameter)
+name       ::= a word that is not @ /@ $ -&gt;</code></pre>
+
+<h2 id="evaluation">Evaluation</h2>
+<p>Each run evaluates the program's items at <b>depth 0</b>. Evaluation keeps a stack and an input, and takes items from the front of the input:</p>
+<table class="tbl">
+<tr><th>item</th><th>at depth</th><th>effect</th></tr>
+<tr><td>list</td><td>any</td><td>Evaluate its items at depth + 1; push the resulting list.</td></tr>
+<tr><td><code>$</code></td><td>0</td><td>Pop the top item and define it (see <a href="#definitions">Definitions</a>). Error if the stack is empty.</td></tr>
+<tr><td><code>@</code></td><td>0</td><td rowspan="2">If the stack is empty, nothing. Otherwise pop the top item and call it (see <a href="#calls">Calls</a>); put the outputs on the <b>front of the input</b>.</td></tr>
+<tr><td><code>/@</code></td><td>0 or 1</td></tr>
+<tr><td><code>-&gt;</code></td><td>0</td><td>Error.</td></tr>
+<tr><td>any other word, or a special where it isn't live</td><td>any</td><td>Push it.</td></tr>
+</table>
+<p>So inside a list, <code>@</code>, <code>$</code> and <code>-&gt;</code> are inert words, and <code>/@</code> runs one level inside a list but not two. Lists left on the stack are re-evaluated whenever they're read again (when spilled by <code>@</code>, output by a call, or re-read at the start of the next run), so a <code>/@</code> that sat two levels deep runs once its list is unwrapped.</p>
+
+<h2 id="definitions">Definitions</h2>
+<p><code>$</code> turns the list before it into a function and removes that list from the stack:</p>
+<pre class="code"><code>((x y) eq (y x -&gt; T) (-&gt; F)) $
+ ^^^^^ ^^ ^^^^^^^^^^^ ^^^^^^
+ params name clause 1  clause 2</code></pre>
+<ul>
+<li>The first item is the <b>parameter list</b>: zero or more names.</li>
+<li>The second is the function's <b>name</b>.</li>
+<li>Then one or more <b>clauses</b>. Each is a list holding optional <b>conditions</b>, then <code>-&gt;</code>, then zero or more <b>outputs</b> (any expressions, including specials). Only the first <code>-&gt;</code> splits; later ones are outputs.</li>
+<li>If a clause has conditions, it must have exactly one per parameter. Conditions are names, not lists or specials.</li>
+<li>Defining a name again replaces the old definition. A parameter list may repeat a name; the last input bound to it wins.</li>
+</ul>
+
+<h2 id="calls">Calls</h2>
+<p>Calling a value <code>v</code> (with <code>@</code> or <code>/@</code>):</p>
+<ul>
+<li><b>a list</b>: the outputs are its items, so <code>(a b c) @</code> spills <code>a b c</code> into the input.</li>
+<li><b>an undefined word</b>: the output is the word itself, so it's pushed again. <code>nothing @</code> leaves <code>nothing</code>.</li>
+<li><b>a defined name</b> with <i>n</i> parameters:
+  <ol>
+  <li>Take up to <i>n</i> items off the top of the stack, keeping their order (fewer if the stack is shorter). These are the inputs.</li>
+  <li><b>Bind</b> input <i>i</i> to parameter <i>i</i>, left to right.</li>
+  <li>Try the clauses in order. A clause with no conditions matches. Otherwise condition <i>i</i> must equal input <i>i</i>, where a condition that is a bound parameter's name stands for that parameter's input. Equality is structural (lists compare item by item). A missing input compares as the empty word and never matches.</li>
+  <li>If a clause matches, the outputs are its output template with every bound parameter name replaced by its input, at any depth, and every unbound parameter name removed. If none matches, there are no outputs (the inputs are simply consumed).</li>
+  </ol>
+</li>
+</ul>
+<p>Substitution is textual and has no scope: inside a function, a parameter name wins over a function of the same name, so <code>((b) NOT (-&gt; F T b @))</code> calls whatever was passed in as <code>b</code>.</p>
+
+<h2 id="sessions">Sessions</h2>
+<p>A session (the REPL) keeps its stack and its definitions between runs. Each run evaluates the old stack followed by the new program, so lists on the stack are re-evaluated at depth 1. If a run fails, the stack is restored to what it was before the run, but definitions made before the error remain.</p>
+
+<h2 id="errors">Errors</h2>
+<table class="tbl">
+<tr><th>when</th><th>message (here)</th></tr>
+<tr><td>reading</td><td><code>Unexpected ')'.</code> · <code>Unexpected end of input: expected n more ')'.</code></td></tr>
+<tr><td><code>$</code> with nothing before it</td><td><code>'$' needs a definition list before it.</code></td></tr>
+<tr><td>live <code>-&gt;</code></td><td><code>Unexpected '-&gt;' outside a definition.</code></td></tr>
+<tr><td>bad definition</td><td>expected a definition list / parameter list / parameter name / function name; at least one clause; a clause without <code>-&gt;</code>; a list or special as a condition; the wrong number of conditions</td></tr>
+<tr><td>runaway program</td><td><code>Stopped after n steps (an endless loop?).</code> The original had no limit.</td></tr>
+</table>
+
+<h2 id="idioms">Idioms</h2>
+<p>From the original write-up (“returns” means “pushes to the stack”):</p>
+<pre class="code"><code>((w) cls (w -&gt; cls /@)) $              clears the stack
+((w) rem (-&gt;)) $                       removes the item before it
+((x y) T (-&gt; x)) $                     true: returns the first of two inputs
+((x y) F (-&gt; y)) $                     false: returns the second
+((1 2) eq (2 1 -&gt; T) (-&gt; F)) $         T if the inputs are the same, else F
+((b) NOT (-&gt; F T b @)) $               not, using T and F as functions
+((b) NOT (F -&gt; T) (T -&gt; F)) $          not, by matching
+((eat until) eater (until until -&gt;) (-&gt; until eater @)) $
+                                       removes items down to a terminator:
+                                       a b c d STOP e f g h STOP eater @  →  a b c d
+((item lst) prepend (-&gt; (item lst /@))) $   a (b c) prepend @  →  (a b c)
+((d) dup (-&gt; d d)) $                   duplicates its input
+((x y) swap (-&gt; y x)) $                swaps two inputs</code></pre>
+<p><code>eater</code> loops forever if its terminator never appears; here the step limit stops it.</p>
+
+<h2 id="quirks">Differences from the original</h2>
+<p>The reference implementation was checked against the original <code>ratify.py</code> on 2,500 runs of randomly generated programs plus the write-up's examples. Every difference found came from the first item below; the others are deliberate:</p>
+<ul>
+<li><b>Shared inputs.</b> The original read lists destructively (it emptied each list as it read it), and an input used twice in an output was the same list object twice. So the second copy came out empty: <code>((x) w (-&gt; (x (x)))) $ (p /@ q) w @ @</code> gave <code>(p q) (())</code> in the original and gives <code>(p q) ((p q))</code> here. This also breaks the tally multiplication example in the original. Here lists are never changed after they're built, so sharing is safe.</li>
+<li><b>Stack after an error.</b> For the same reason, a failed run in the original could leave lists on its stack emptied. Here the stack is restored exactly.</li>
+<li><b>Step limit.</b> Runaway programs stop with an error instead of hanging.</li>
+<li><b>Error text.</b> Messages are worded differently; the same inputs are rejected.</li>
+</ul>
+
+<h2 id="later">Later dialects</h2>
+<p>After 2020, Ratify kept changing (<code>ratify_v2.x</code>, <code>ratify.txt</code>, the <code>2Ratify</code> files with a Ratify interpreter written in Ratify). Notes from that period list, among others: <code>:</code> match, <code>#</code> tag, <code>%</code> and <code>/%</code> compose and decompose, <code>$$</code> structure definitions with <code>&lt;emt&gt;</code> and <code>&lt;wrd&gt;</code>, <code>\</code> literal, <code>&lt;-</code> implication, and later <code>~</code> and <code>{ }</code>. The course doesn't implement these; adding one is a good exercise that touches every stage.</p>
+
+<h2 id="files">Files</h2>
+<table class="tbl">
+<tr><td><code>index.html</code></td><td>the course page</td></tr>
+<tr><td><code>core.js</code></td><td>reference interpreter and compiler (global <code>Ratify</code>; also loads in Node with <code>require</code>)</td></tr>
+<tr><td><code>lessons.js</code></td><td>step text, examples and which explorer and exercise each step uses (global <code>RatifyLessons</code>)</td></tr>
+<tr><td><code>exercises.js</code></td><td>exercise starters, solutions, test cases and the checker (global <code>RatifyExercises</code>)</td></tr>
+<tr><td><code>worker.js</code></td><td>runs learner code in a Web Worker: exercise tests and the “Your interpreter” REPL</td></tr>
+<tr><td><code>ui.js</code></td><td>the page: step list, explorers, exercise panel</td></tr>
+<tr><td><code>ratify.css</code></td><td>styles (on top of <code>../shared/shell.css</code>)</td></tr>
+<tr><td><code>reference.html</code></td><td>this page</td></tr>
+</table>
+
+<h2 id="types">Data shapes</h2>
+<pre class="code"><code>Expr        = string | Expr[]                       a word or a list; never mutated once built
+Definition  = { name, params: string[], clauses: Clause[], source: Expr[] }
+Clause      = { matches: string[], outputs: Expr[] }
+Op          = ['push', word] | ['list', Op[]] | ['const', Expr[]]
+            | ['def'] | ['call', '@' | '/@'] | ['error', message]
+Env         = { defs, tick(frame), define(value), call(value, stack) → Expr[] }</code></pre>
+
+<h2 id="api-interp">Interpreter API (<code>core.js</code>)</h2>
+<div class="api"><code>tokenizeSpans(src) → { text, start, end }[]</code><p>Scanner: one pass, specials split words, <code>/@</code> before <code>@</code>. Positions are character offsets.</p></div>
+<div class="api"><code>tokenize(src) → string[]</code><p>The token texts only. Course step 1.</p></div>
+<div class="api"><code>read(tokens) → Expr[]</code><p>Builds the tree with a stack of open lists. Throws <code>RatifyError</code> on an unmatched <code>)</code> or unclosed <code>(</code>. Step 2.</p></div>
+<div class="api"><code>show(items) → string</code><p>Prints Exprs back as Ratify text.</p></div>
+<div class="api"><code>equal(a, b) → boolean</code><p>Structural equality.</p></div>
+<div class="api"><code>evaluate(items, depth, env, parent?) → Expr[]</code><p>The stack machine (step 3). Recursive on lists; calls <code>env.tick</code> before each item, <code>env.define</code> on live <code>$</code>, <code>env.call</code> on live <code>@</code>/<code>/@</code>. <code>parent</code> links frames for tracing.</p></div>
+<div class="api"><code>parseDefinition(list) → Definition</code><p>Validates and splits a definition list (step 4). Throws <code>RatifyError</code> with the first problem.</p></div>
+<div class="api"><code>bind(params, args) → Map</code><p>Parameter name → input, left to right; inputs may be fewer than parameters.</p></div>
+<div class="api"><code>selectClause(def, args) → { index, bindings } | null</code><p>First matching clause (step 5).</p></div>
+<div class="api"><code>instantiate(outputs, bindings, params) → Expr[]</code><p>Fills an output template (step 6).</p></div>
+<div class="api"><code>applyDefinition(def, args, parts?) → Expr[]</code><p><code>selectClause</code> then <code>instantiate</code>; <code>[]</code> when nothing matches. <code>parts</code> swaps in other implementations.</p></div>
+<div class="api"><code>callValue(value, stack, defs, apply) → Expr[]</code><p>What a call does for a list, an undefined word and a defined name; pops the inputs from <code>stack</code>.</p></div>
+<div class="api"><code>new Machine({ parts?, maxSteps? })</code><p>A session: <code>defs</code> (Map) and <code>stack</code> persist. <code>run(src, { trace?: n, profile?: true })</code> returns <code>{ ok, stack, error, steps, calls, defined, profile, inList, listsRead, trace }</code>. <code>trace</code> is an array of snapshots <code>{ frames: [{ depth, stack, input }], note? }</code>. <code>parts</code> replaces any of <code>tokenize, read, evaluate, parseDefinition, selectClause, instantiate</code>. <code>useCompiledDefinitions()</code> switches calls to generated JavaScript.</p></div>
+<div class="api"><code>RatifyError</code><p>Error class for problems in Ratify programs; anything else is a bug in the implementation.</p></div>
+
+<h2 id="api-compiler">Compiler API (<code>core.js</code>)</h2>
+<div class="api"><code>compileCode(items, depth, { fold? }) → Op[]</code><p>Tree to bytecode with the depth rules resolved (step 9). With <code>fold</code>, inert lists become <code>const</code> (step 11).</p></div>
+<div class="api"><code>isInert(list, depth) → boolean</code><p>True when evaluating <code>list</code> at <code>depth</code> must give an equal list: always at depth ≥ 2, and at depth 1 when the list holds no <code>/@</code> directly. Cached per list object (safe because lists never change).</p></div>
+<div class="api"><code>disassemble(code) → string[]</code><p>Readable listing, one instruction per line, nested lists indented.</p></div>
+<div class="api"><code>runVM(code, { defs, compiled?, fold?, maxSteps? }) → { stack, stats }</code><p>Runs bytecode with an explicit frame stack (no JavaScript recursion). Call outputs are compiled at the current depth and run before the rest of the segment. <code>stats</code>: <code>ops, calls, runtimeCompiles, defined</code>.</p></div>
+<div class="api"><code>compileDefinition(def) → { source, consts }</code><p>JavaScript source for one definition (step 10), expecting <code>eq</code>, <code>slow</code> and <code>K</code> (the hoisted constant lists) in scope.</p></div>
+<div class="api"><code>compileDefinitionFn(def) → (args) → Expr[]</code><p>Builds the function with <code>new Function</code>; <code>slow</code> is <code>applyDefinition</code>.</p></div>
+<div class="api"><code>runWith(engine, src, maxSteps?) → { ms, ok, stack, error, work }</code><p>Runs a whole program in a fresh session with <code>'interpreter'</code>, <code>'bytecode'</code>, <code>'compiled'</code> or <code>'optimized'</code>.</p></div>
+
+<h2 id="bytecode">Bytecode</h2>
+<table class="tbl">
+<tr><th>op</th><th>listing</th><th>effect</th></tr>
+<tr><td><code>['push', w]</code></td><td><code>PUSH w</code></td><td>push word <code>w</code></td></tr>
+<tr><td><code>['list', code]</code></td><td><code>LIST { … }</code></td><td>open a frame at depth + 1 running <code>code</code>; when it ends, push its stack as a list</td></tr>
+<tr><td><code>['const', list]</code></td><td><code>CONST (…)</code></td><td>push <code>list</code> as is (only emitted with folding)</td></tr>
+<tr><td><code>['def']</code></td><td><code>DEFINE</code></td><td>pop and define</td></tr>
+<tr><td><code>['call', '@']</code>, <code>['call', '/@']</code></td><td><code>CALL</code>, <code>CALL/</code></td><td>pop and call; compile the outputs at this frame's depth and run them next</td></tr>
+<tr><td><code>['error', m]</code></td><td><code>ERROR "m"</code></td><td>throw</td></tr>
+</table>
+
+<h2 id="codegen">Generated code</h2>
+<p>For <code>((x y) eq (y x -&gt; T) (-&gt; F))</code>:</p>
+<pre class="code"><code>function r_eq(args) {
+  if (args.length !== 2) return slow(args);     // missing inputs: use the interpreter
+  const a0 = args[0];  // x
+  const a1 = args[1];  // y
+  if (eq(a1, a0) &amp;&amp; eq(a0, a1)) return ["T"];   // (y x -&gt; T)
+  return ["F"];                                 // (-&gt; F)
+}</code></pre>
+<p>Rules: one constant per parameter (a repeated name uses its last position); a literal condition becomes <code>aI === "word"</code>; a parameter condition becomes <code>eq(aJ, aI)</code>, dropped when <code>J = I</code>; clauses after an unconditional one are not generated; output lists with no parameter in them are hoisted to <code>K[n]</code>; function names are made safe as <code>r_</code> plus letters, digits and <code>$hex</code> escapes.</p>
+
+<h2 id="engines">Engines</h2>
+<table class="tbl">
+<tr><td><code>interpreter</code></td><td><code>Machine.run</code>: <code>evaluate</code> + <code>applyDefinition</code></td></tr>
+<tr><td><code>bytecode</code></td><td><code>compileCode</code> + <code>runVM</code>, definitions interpreted</td></tr>
+<tr><td><code>compiled</code></td><td>bytecode, definitions compiled to JavaScript when <code>$</code> runs</td></tr>
+<tr><td><code>optimized</code></td><td>compiled, with constant-list folding (also applied to outputs compiled at run time)</td></tr>
+</table>
+<p>All four give identical stacks; the bench checks this on every run.</p>
+
+<h2 id="exercises">Exercises and worker</h2>
+<p>Each entry of <code>RatifyExercises.EX</code> has <code>fn</code> (the function name), <code>sig</code>, <code>starter</code>, <code>solution</code>, <code>cases()</code> (test inputs), and either <code>ref</code> (the reference to compare against) or <code>run(fn, case)</code> (a custom harness; <code>fn</code> is <code>null</code> for the reference). <code>norm</code> optionally normalises results before comparing. A case passes when both give the same JSON, or both throw.</p>
+<p>Learner code is a function declaration, run with <code>RatifyError, equal, show, tokenize, read, parseDefinition, applyDefinition</code> in scope (minus the function being written). <code>check(id, code)</code> returns <code>{ compileError? , results: [{ label, pass, want, got }] }</code>.</p>
+<p><code>worker.js</code> answers <code>{ type: 'check', id, code }</code> and <code>{ type: 'repl', parts, src }</code>; the page stops it after a few seconds. Code and progress are saved in <code>localStorage</code> under keys starting <code>ratify-</code> (<code>code-&lt;fn&gt;</code>, <code>pass-&lt;fn&gt;</code>, explorer inputs, last step).</p>
+
+<h2 id="extend">Adding a step</h2>
+<ol>
+<li>Add the function to <code>core.js</code> and export it.</li>
+<li>Add an exercise to <code>exercises.js</code> (and check the solution passes and the starter doesn't: <code>node -e "…check(id, EX[id].solution)…"</code>).</li>
+<li>Add the step to <code>STEPS</code> in <code>lessons.js</code>, with an existing explorer kind or a new one in <code>EXPLORERS</code> in <code>ui.js</code>.</li>
+<li>List any new file in <code>../sw.js</code>.</li>
+</ol>
+
+<h2 id="glossary">Glossary</h2>
+<table class="tbl">
+<tr><td>lexer / scanner</td><td>turns text into tokens</td></tr>
+<tr><td>maximal munch</td><td>a lexer rule: take the longest token that fits (<code>/@</code> over <code>@</code>)</td></tr>
+<tr><td>reader / parser</td><td>turns tokens into a tree</td></tr>
+<tr><td>AST</td><td>abstract syntax tree: the program as nested data</td></tr>
+<tr><td>evaluator</td><td>runs the tree</td></tr>
+<tr><td>term rewriting</td><td>computing by repeatedly replacing parts of a program that match a rule</td></tr>
+<tr><td>pattern matching</td><td>choosing a rule by comparing inputs with patterns</td></tr>
+<tr><td>bytecode</td><td>a flat instruction list for a virtual machine</td></tr>
+<tr><td>virtual machine</td><td>a program that executes bytecode</td></tr>
+<tr><td>code generation</td><td>producing source code in another language (here JavaScript)</td></tr>
+<tr><td>fast path / slow path</td><td>specialised code for the common case, general code for the rest</td></tr>
+<tr><td>constant folding</td><td>doing at compile time work whose result is already known</td></tr>
+<tr><td>JIT</td><td>just-in-time compilation: compiling while the program runs</td></tr>
+<tr><td>differential testing</td><td>checking two implementations by comparing their outputs on many inputs</td></tr>
+<tr><td>self-hosting</td><td>a language whose own implementation is written in it</td></tr>
+</table>
+</main>
+</div>
+<script src="../shared/shell.js"></script>
+</body>
+</html>

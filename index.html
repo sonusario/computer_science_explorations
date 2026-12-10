@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Computer Science Explorations</title>
-<meta name="description" content="Interactive explorations of computer science: build and run grammars and automata across the Chomsky hierarchy, and climb the lambda cube with a live type checker.">
+<meta name="description" content="Interactive explorations of computer science: build and run grammars and automata across the Chomsky hierarchy, climb the lambda cube with a live type checker, and build an interpreter and a compiler for Ratify.">
 <meta name="theme-color" content="#0f1218">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -84,6 +84,36 @@
         <li>Polymorphism, type operators, dependent types, proofs as programs</li>
         <li>Build terms as text, as drag-and-drop blocks, or in postfix</li>
         <li>Step-by-step reduction and full typing derivations</li>
+      </ul>
+    </div>
+  </a>
+  <a class="card" href="ratify/">
+    <svg viewBox="0 0 320 150" aria-hidden="true">
+      <g font-family="monospace" font-size="12" text-anchor="middle">
+        <rect x="18" y="24" width="30" height="22" rx="5" fill="#1c2230" stroke="#3a4458"/><text x="33" y="39" fill="#e6eaf2">T</text>
+        <rect x="54" y="24" width="40" height="22" rx="5" fill="#1c2230" stroke="#3a4458"/><text x="74" y="39" fill="#7cc4ff">NOT</text>
+        <rect x="100" y="24" width="24" height="22" rx="5" fill="#1c2230" stroke="#6b5233"/><text x="112" y="39" fill="#ffb86b">@</text>
+        <text x="72" y="72" fill="#6f7a8f" font-size="10">tokens → tree → stack</text>
+        <path d="M140 35 H170" stroke="#6c7a92" stroke-width="1.5" marker-end="url(#ra)"/>
+        <rect x="182" y="18" width="120" height="34" rx="7" fill="#0c0f14" stroke="#2a3242"/>
+        <text x="242" y="39" fill="#e6eaf2"><tspan fill="#ff8f8f">F</tspan> <tspan fill="#6ee7a0">T</tspan> T <tspan fill="#ffb86b">@</tspan></text>
+        <path d="M242 56 V74" stroke="#6c7a92" stroke-width="1.5" marker-end="url(#ra)"/>
+        <rect x="222" y="84" width="40" height="24" rx="5" fill="#12241b" stroke="#2f6b4c"/><text x="242" y="100" fill="#6ee7a0">F</text>
+        <text x="20" y="98" fill="#a3adc0" text-anchor="start" font-size="10.5">PUSH T</text>
+        <text x="20" y="113" fill="#a3adc0" text-anchor="start" font-size="10.5">PUSH NOT</text>
+        <text x="20" y="128" fill="#a3adc0" text-anchor="start" font-size="10.5">CALL</text>
+        <text x="120" y="113" fill="#6f7a8f" text-anchor="start" font-size="10.5">a0 === "T"</text>
+      </g>
+      <defs><marker id="ra" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#6c7a92"/></marker></defs>
+    </svg>
+    <div class="body">
+      <h2>Interpreters and compilers, with Ratify</h2>
+      <p>Build both for a small stack-and-rewriting language, one tested piece at a time.</p>
+      <ul>
+        <li>Lexer, reader, stack machine, definitions, pattern matching</li>
+        <li>Step-through traces of every rewrite</li>
+        <li>Bytecode VM, code generation to JavaScript, constant folding</li>
+        <li>Exercises checked against a reference, plus a full reference page</li>
       </ul>
     </div>
   </a>

@@ -24,9 +24,18 @@ Generators and acceptors for every level, with default setups and room to build 
 ### The lambda cube (`lambda/`)
 A pure type system checker for all eight corners of Barendregt's cube (λ→, λ2, λω̲, λω, λP, λP2, λPω̲, λC). Eight guided steps climb from simple types to the Calculus of Constructions (Church numerals, type operators, Fω pairs, length-indexed vectors, proofs as programs, Leibniz equality), plus a playground. It reports the type, the smallest corner a term needs, the normal form, β/δ reduction steps and the full typing derivation.
 
+### Interpreters and compilers, with Ratify (`ratify/`)
+A guided course that builds an interpreter and then a compiler for Ratify, sonus's stack-and-rewriting language (the 2020 `ratify_py` dialect from The Sterling Python Archive). Fourteen short steps, each with a short lesson, an explorer and, where it fits, an exercise checked against the reference implementation in a Web Worker:
+
+- **Part 1 · Interpreter**: tokens (scanner with positions), reading lists (depth-coloured tree), the stack machine (step-through traces of every frame), definitions, matching, building the output, then a REPL that runs on the learner's own functions.
+- **Part 2 · Compiler**: a profiler, bytecode with a recursion-free VM, definitions compiled to JavaScript (fast path / slow path), constant-list folding, and a bench that times four engines and checks they agree.
+- `ratify/reference.html` documents the language (grammar, evaluation rules, errors, idioms, differences from the original) and the code (every function in `core.js`, bytecode, generated code, exercises).
+
+`ratify/core.js` also loads in Node (`require('./ratify/core.js')`). It was checked against the original Python interpreter on 2,500 randomly generated runs.
+
 ## The postfix script
 
-Every editable component can also be written in a small stack-based (Forth-like) language, and the script and the visual editor stay in sync. Unknown words are pushed as symbols, `\` starts a comment, `: name … ;` defines a word, and `[ … ] n for` loops. For example:
+Every editable component of the Chomsky and lambda explorations can also be written in a small stack-based (Forth-like) language, and the script and the visual editor stay in sync. Unknown words are pushed as symbols, `\` starts a comment, `: name … ;` defines a word, and `[ … ] n for` loops. For example:
 
 ```
 nfa kind
@@ -54,6 +63,7 @@ shared/shell.js       About panel, change log, update buttons, service worker re
 shared/postfix.js     the postfix interpreter shared by all explorations
 chomsky/              the Chomsky hierarchy explorer
 lambda/               the lambda cube
+ratify/               interpreters and compilers, with Ratify (see ratify/reference.html)
 sw.js                 offline cache (only touches caches named computer_science_explorations-*)
 ```
 
