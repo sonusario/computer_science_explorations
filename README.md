@@ -28,11 +28,20 @@ A pure type system checker for all eight corners of Barendregt's cube (λ→, λ
 ### Universal gates (`gates/`)
 What makes a set of logic gates universal, in binary and in balanced ternary (−, 0, +), and which gates are both universal and reversible. Guided steps lead from building NOT out of NAND to discovering Post's five "traps" (keeps 0, keeps 1, monotone, self-dual, affine), then the eighteen traps for three values, and finally reversible universal gates: three binary wires (Toffoli, Fredkin, your own) versus two ternary wires. Circuits are wired by drag and drop and kept in sync with a postfix script; a truth-table editor, a live trap list with counterexamples, and censuses (for example, 3,774 of the 19,683 two-input ternary gates are universal alone). Full reference for the maths, the script and the code: [docs/gates.md](docs/gates.md).
 
+### Interpreters and compilers, with Ratify (`ratify/`)
+A guided course that builds an interpreter and then a compiler for Ratify, sonus's stack-and-rewriting language (the 2020 `ratify_py` dialect from The Sterling Python Archive). Fourteen short steps, each with a short lesson, an explorer and, where it fits, an exercise checked against the reference implementation in a Web Worker:
+
+- **Part 1 · Interpreter**: tokens (scanner with positions), reading lists (depth-coloured tree), the stack machine (step-through traces of every frame), definitions, matching, building the output, then a REPL that runs on the learner's own functions.
+- **Part 2 · Compiler**: a profiler, bytecode with a recursion-free VM, definitions compiled to JavaScript (fast path / slow path), constant-list folding, and a bench that times four engines and checks they agree.
+- `ratify/reference.html` documents the language (grammar, evaluation rules, errors, idioms, differences from the original) and the code (every function in `core.js`, bytecode, generated code, exercises).
+
+`ratify/core.js` also loads in Node (`require('./ratify/core.js')`). It was checked against the original Python interpreter on 2,500 randomly generated runs.
+
 ## The postfix script
 
 The full reference (every word, the term syntax, the typing rules and a source code map) is at [`reference/`](reference/index.html).
 
-Every editable component can also be written in a small stack-based (Forth-like) language, and the script and the visual editor stay in sync. Unknown words are pushed as symbols, `\` starts a comment, `: name … ;` defines a word, and `[ … ] n for` loops. For example:
+Every editable component of the Chomsky and lambda explorations can also be written in a small stack-based (Forth-like) language, and the script and the visual editor stay in sync. Unknown words are pushed as symbols, `\` starts a comment, `: name … ;` defines a word, and `[ … ] n for` loops. For example:
 
 ```
 nfa kind
@@ -61,6 +70,7 @@ shared/postfix.js     the postfix interpreter shared by all explorations
 chomsky/              the Chomsky hierarchy explorer (lessons.js + learn.js hold the guided path)
 lambda/               the lambda cube
 gates/                universal and reversible logic gates (reference: docs/gates.md)
+ratify/               interpreters and compilers, with Ratify (see ratify/reference.html)
 reference/            script and syntax reference; word tables are generated from the live vocabularies
 sw.js                 offline cache (only touches caches named computer_science_explorations-*)
 ```
