@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Universal Gates · CS Explorations</title>
+<meta name="description" content="Discover what makes a set of logic gates universal, in binary and balanced ternary, and find gates that are both universal and reversible.">
+<meta name="theme-color" content="#0f1218">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="stylesheet" href="../shared/shell.css">
+<link rel="stylesheet" href="gates.css">
+</head>
+<body data-about-title="Universal Gates" data-about-text="Find out what makes a set of logic gates universal, in binary and in balanced ternary (−, 0, +), and look for gates that are universal and reversible. Wire circuits by drag and drop or in the postfix script. Your work is saved in this browser.">
+<header class="topbar">
+  <a class="brand" href="../" title="All explorations"><img src="../icon.svg" alt=""><span class="brand-text">CS Explorations</span></a>
+  <span class="crumb">/ Universal gates</span>
+  <span class="spacer"></span>
+  <button class="about-btn" data-about>About</button>
+</header>
+<nav class="steps-nav" id="stepsNav" aria-label="Steps"></nav>
+<main class="g-main">
+  <section class="g-left">
+    <article class="g-card" id="stepCard"></article>
+    <section class="g-card" id="trapCard" aria-label="Traps"></section>
+  </section>
+  <section class="g-right">
+    <div class="g-card set-card">
+      <div class="set-row">
+        <span class="label">Your gates</span>
+        <span id="gateChips" class="chips"></span>
+        <span class="add-wrap">
+          <button class="btn sm" id="addGate" aria-haspopup="true">+ Gate</button>
+          <div class="menu" id="addMenu" hidden></div>
+        </span>
+        <span class="spacer"></span>
+        <label class="switch" title="Allow fixed values as circuit inputs"><input type="checkbox" id="constants"> <span id="constLabel">constants</span></label>
+      </div>
+    </div>
+    <div class="g-card work">
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" data-tab="circuit">Circuit</button>
+        <button class="tab" role="tab" data-tab="gate">Gate</button>
+        <button class="tab" role="tab" data-tab="script">Script</button>
+      </div>
+      <div class="tabpane" id="tab-circuit">
+        <div class="board-head">
+          <span id="goalLine" class="goal-line"></span>
+          <span class="spacer"></span>
+          <span id="ioCtl" class="io-ctl"></span>
+        </div>
+        <div class="palette" id="palette"></div>
+        <div class="board-wrap" id="boardWrap"><svg id="board" class="board" aria-label="Circuit board"></svg></div>
+        <div class="board-help dim" id="boardHelp">Drag a gate onto the board. Drag from a dot on the right of something to a dot on the left of something else. Drag a wire's end away to remove it.</div>
+        <div id="circuitTable" class="ctable-wrap"></div>
+      </div>
+      <div class="tabpane" id="tab-gate" hidden></div>
+      <div class="tabpane" id="tab-script" hidden>
+        <textarea id="script" rows="14" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Postfix script"></textarea>
+        <div class="script-msg" id="scriptMsg"></div>
+        <details class="ref"><summary>Words</summary><div id="words"></div></details>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="../shared/postfix.js"></script>
+<script src="logic.js"></script>
+<script src="script.js"></script>
+<script src="lessons.js"></script>
+<script src="ui.js"></script>
+<script src="../shared/shell.js"></script>
+</body>
+</html>

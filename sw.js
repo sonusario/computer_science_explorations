@@ -10,7 +10,8 @@ const FILES = [
   'shared/shell.css', 'shared/shell.js', 'shared/postfix.js',
   'chomsky/', 'chomsky/index.html', 'chomsky/chomsky.css', 'chomsky/machines.js', 'chomsky/grammars.js',
   'chomsky/examples.js', 'chomsky/ui.js',
-  'lambda/', 'lambda/index.html', 'lambda/lambda.css', 'lambda/pts.js', 'lambda/lessons.js', 'lambda/ui.js'
+  'lambda/', 'lambda/index.html', 'lambda/lambda.css', 'lambda/pts.js', 'lambda/lessons.js', 'lambda/ui.js',
+  'gates/', 'gates/index.html', 'gates/gates.css', 'gates/logic.js', 'gates/script.js', 'gates/lessons.js', 'gates/ui.js'
 ];
 const buildOf = text => { const m = /APP_BUILD = ['"]([^'"]*)['"]/.exec(text || ''); return m ? m[1] : ''; };
 const ONE = { ignoreSearch: true, ignoreVary: true };

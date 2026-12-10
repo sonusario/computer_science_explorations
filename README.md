@@ -24,6 +24,9 @@ Generators and acceptors for every level, with default setups and room to build 
 ### The lambda cube (`lambda/`)
 A pure type system checker for all eight corners of Barendregt's cube (λ→, λ2, λω̲, λω, λP, λP2, λPω̲, λC). Eight guided steps climb from simple types to the Calculus of Constructions (Church numerals, type operators, Fω pairs, length-indexed vectors, proofs as programs, Leibniz equality), plus a playground. It reports the type, the smallest corner a term needs, the normal form, β/δ reduction steps and the full typing derivation.
 
+### Universal gates (`gates/`)
+What makes a set of logic gates universal, in binary and in balanced ternary (−, 0, +), and which gates are both universal and reversible. Guided steps lead from building NOT out of NAND to discovering Post's five "traps" (keeps 0, keeps 1, monotone, self-dual, affine), then the eighteen traps for three values, and finally reversible universal gates: three binary wires (Toffoli, Fredkin, your own) versus two ternary wires. Circuits are wired by drag and drop and kept in sync with a postfix script; a truth-table editor, a live trap list with counterexamples, and censuses (for example, 3,774 of the 19,683 two-input ternary gates are universal alone). Full reference for the maths, the script and the code: [docs/gates.md](docs/gates.md).
+
 ## The postfix script
 
 Every editable component can also be written in a small stack-based (Forth-like) language, and the script and the visual editor stay in sync. Unknown words are pushed as symbols, `\` starts a comment, `: name … ;` defines a word, and `[ … ] n for` loops. For example:
@@ -54,6 +57,7 @@ shared/shell.js       About panel, change log, update buttons, service worker re
 shared/postfix.js     the postfix interpreter shared by all explorations
 chomsky/              the Chomsky hierarchy explorer
 lambda/               the lambda cube
+gates/                universal and reversible logic gates (reference: docs/gates.md)
 sw.js                 offline cache (only touches caches named computer_science_explorations-*)
 ```
 
