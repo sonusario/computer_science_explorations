@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reference · CS Explorations</title>
+<meta name="description" content="Reference for the postfix scripting language, automaton and grammar scripts, lambda term syntax, and the source code of Computer Science Explorations.">
+<meta name="theme-color" content="#0f1218">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="stylesheet" href="../shared/shell.css">
+<style>
+  .ref { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; max-width: 1150px; margin: 0 auto; padding: 16px; }
+  .toc { position: sticky; top: 60px; align-self: start; font-size: 13.5px; }
+  .toc a { display: block; padding: 3px 0; color: var(--mute); text-decoration: none; }
+  .toc a:hover { color: var(--text); }
+  .toc a.sub { padding-left: 12px; font-size: 13px; }
+  article { min-width: 0; max-width: 820px; }
+  article h1 { font-size: 24px; margin: 4px 0 8px; }
+  article h2 { font-size: 19px; margin: 34px 0 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+  article h3 { font-size: 15px; margin: 22px 0 6px; color: var(--acc); }
+  article p, article li { color: #cdd5e3; }
+  pre { background: #0b0e13; border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; overflow-x: auto; font-size: 12.5px; line-height: 1.5; }
+  code { color: #e8d9a8; }
+  pre code { color: var(--text); }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; margin: 8px 0; }
+  th, td { text-align: left; vertical-align: top; padding: 5px 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--mute); font-weight: 600; }
+  td:first-child { white-space: nowrap; }
+  td.sig { font-family: var(--mono); font-size: 12px; color: var(--mute); white-space: nowrap; }
+  .note { background: var(--panel); border-left: 3px solid var(--acc); padding: 7px 11px; border-radius: 4px; font-size: 13.5px; }
+  @media (max-width: 860px) { .ref { grid-template-columns: 1fr; } .toc { position: static; } td.sig { white-space: normal; } }
+</style>
+</head>
+<body data-about-title="the Reference" data-about-text="Reference documentation for the scripting language and syntax used across Computer Science Explorations, and a map of the source code.">
+<header class="topbar">
+  <a class="brand" href="../" title="All explorations"><img src="../icon.svg" alt=""><span>CS Explorations</span></a>
+  <span class="muted">/ Reference</span>
+  <span class="spacer"></span>
+  <button class="about-btn" data-about>About</button>
+</header>
+<div class="ref">
+<nav class="toc" aria-label="Contents">
+  <a href="#postfix">The postfix language</a>
+  <a class="sub" href="#postfix-syntax">Syntax</a>
+  <a class="sub" href="#postfix-core">Core words</a>
+  <a href="#automata">Automaton scripts</a>
+  <a class="sub" href="#automata-words">Words</a>
+  <a class="sub" href="#automata-labels">Edge labels</a>
+  <a class="sub" href="#automata-semantics">How machines run</a>
+  <a href="#grammars">Grammar scripts</a>
+  <a href="#regex">Regular expressions</a>
+  <a href="#lambda">Lambda cube</a>
+  <a class="sub" href="#lambda-syntax">Term syntax</a>
+  <a class="sub" href="#lambda-context">Context</a>
+  <a class="sub" href="#lambda-postfix">Postfix terms</a>
+  <a class="sub" href="#lambda-rules">Typing rules</a>
+  <a href="#ratify">Ratify</a>
+  <a href="#source">Source code</a>
+</nav>
+<article>
+<h1>Reference</h1>
+<p>Every editor in these explorations can be driven two ways: by dragging things on screen, or by writing a small <b>postfix script</b>. The two always describe the same thing; editing one rewrites the other. This page documents the script language, the syntax of each editor, and how the source code is organised.</p>
+
+<h2 id="postfix">The postfix language</h2>
+<p>Scripts are written in a tiny stack language in the style of Forth. Words are read left to right. A value (a number, a symbol, a string) is pushed onto a stack; a <i>word</i> takes its arguments off the stack and may push results. So <code>q0 q1 a edge</code> pushes three symbols and then <code>edge</code> uses them: arguments come first, the operation last.</p>
+
+<h3 id="postfix-syntax">Syntax</h3>
+<table>
+  <tr><th>Form</th><th>Meaning</th></tr>
+  <tr><td><code>word</code></td><td>Runs the word if it is defined. Otherwise it is pushed as a <b>symbol</b>, so names like <code>q0</code> or <code>aSb</code> need no quotes.</td></tr>
+  <tr><td><code>42</code>, <code>-3</code>, <code>2.5</code></td><td>A number. Text like <code>01</code> that would change if read as a number stays a symbol.</td></tr>
+  <tr><td><code>"text"</code></td><td>A string. Use it for names with spaces, or for a symbol that is also a word (<code>"edge"</code>, <code>"+"</code>, <code>"&lt;"</code>). <code>\"</code> and <code>\n</code> are escapes.</td></tr>
+  <tr><td><code>\ comment</code></td><td>Everything to the end of the line is ignored. The backslash must stand alone.</td></tr>
+  <tr><td><code>( comment )</code></td><td>An inline comment. The <code>(</code> must be followed by a space.</td></tr>
+  <tr><td><code>[ … ]</code></td><td>A <b>quotation</b>: a block of code pushed as a value, to be run later by <code>call</code>, <code>times</code>, <code>for</code> or <code>if</code>.</td></tr>
+  <tr><td><code>: name … ;</code></td><td>Defines a new word. It can call itself.</td></tr>
+</table>
+<p>Stack effects are written <code>( before -- after )</code>: <code>( a b -- b a )</code> means the word takes two items, with <code>b</code> on top, and leaves them swapped. Errors report the line and column of the word that failed. A script stops after 200 000 steps, so a runaway loop cannot freeze the page.</p>
+
+<h3 id="postfix-core">Core words</h3>
+<p>Available in every editor.</p>
+<div id="coreWords"></div>
+<p>Example: a chain of five states where each one goes to the next on <code>a</code>.</p>
+<pre><code>fa kind
+: st "s" swap cat ;              \ ( n -- sN )  make a state name
+[ dup st swap 1 + st a edge ] 5 for
+s0 start  s5 accept</code></pre>
+
+<h2 id="automata">Automaton scripts</h2>
+<p>Used by the <b>Automata</b> tab of the Chomsky hierarchy explorer. A script describes one machine. Put <code>kind</code> first; the other words can come in any order.</p>
+<pre><code>pda kind
+"a^n b^n" name
+s 80 160 at  push 240 160 at  pop 400 160 at  done 560 160 at
+s start  s accept  done accept
+s push a Z AZ edge          \ read a, pop Z, push AZ (A on top)
+push push a A AA edge
+push pop b A eps edge
+pop pop b A eps edge
+pop done eps Z Z edge
+"aaabbb" input</code></pre>
+
+<h3 id="automata-words">Words</h3>
+<div id="automataWords"></div>
+<p>The machine families:</p>
+<table>
+  <tr><th>Family</th><th>Edge</th><th>Notes</th></tr>
+  <tr><td><code>fa</code> (also <code>dfa</code>, <code>nfa</code>)</td><td class="sig">from to read edge</td><td>Finite automaton. <code>read</code> is one symbol or <code>eps</code>. A read of several characters, like <code>ab</code>, adds one edge per character.</td></tr>
+  <tr><td><code>pda</code> (also <code>dpda</code>, <code>npda</code>)</td><td class="sig">from to read pop push edge</td><td>Pushdown automaton. <code>read</code> and <code>pop</code> are one symbol or <code>eps</code>; <code>push</code> is a string written top first. The stack starts with the bottom symbol (<code>Z</code> unless set with <code>bottom</code>). <code>pop eps</code> leaves the stack alone.</td></tr>
+  <tr><td><code>lba</code></td><td class="sig">from to read write move edge</td><td>Linear bounded automaton. The tape is <code>&lt;</code> input <code>&gt;</code> and the head starts on the first input cell. It may not move past or overwrite the end markers.</td></tr>
+  <tr><td><code>tm</code> (also <code>dtm</code>, <code>ntm</code>)</td><td class="sig">from to read write move edge</td><td>Turing machine. The tape is unbounded both ways; <code>_</code> is the blank. <code>move</code> is <code>L</code>, <code>R</code> or <code>S</code> (stay).</td></tr>
+</table>
+<p>Whether a machine is deterministic is worked out from its edges; the family name only picks the kind of edge. All symbols are single characters. Remember to quote symbols that are also words: <code>"+"</code>, <code>"&lt;"</code>, <code>"("</code>.</p>
+
+<h3 id="automata-labels">Edge labels in the diagram</h3>
+<p>When you tap an edge on the canvas you edit its labels as text:</p>
+<table>
+  <tr><th>Family</th><th>Label</th><th>Example</th></tr>
+  <tr><td>FA</td><td>symbols separated by commas; <code>ε</code> or <code>eps</code></td><td><code>a, b</code></td></tr>
+  <tr><td>PDA</td><td>one per line: <code>read, pop → push</code> (<code>-&gt;</code> or <code>/</code> also work)</td><td><code>a, Z → AZ</code></td></tr>
+  <tr><td>LBA, TM</td><td>one per line: <code>read → write, move</code></td><td><code>a → X, R</code></td></tr>
+</table>
+
+<h3 id="automata-semantics">How machines run</h3>
+<ul>
+  <li>The simulator keeps every configuration a nondeterministic machine could be in and advances them all one step at a time (breadth first). A configuration seen before is not followed again.</li>
+  <li><b>FA and PDA</b> accept when the whole input has been read and a branch is in an accepting state (PDAs accept by final state, not by empty stack). ε-moves do not read input.</li>
+  <li><b>LBA and TM</b> accept as soon as a branch enters an accepting state. A branch with no move halts and rejects.</li>
+  <li>“Runs forever” is reported when every branch only revisits configurations. A machine whose tape keeps growing cannot be caught that way; the simulator gives up after a step limit, and in general nothing can do better (the halting problem).</li>
+  <li>Safety limits: 300 branches at once, a PDA stack of 60 symbols, a TM tape of 400 cells.</li>
+</ul>
+
+<h2 id="grammars">Grammar scripts</h2>
+<p>Used by the <b>Grammars</b> tab. Symbols are single characters: capital letters <code>A</code>–<code>Z</code> are nonterminals, anything else is a terminal.</p>
+<pre><code>"Arithmetic with precedence" name
+E start
+E E+T | T ->        \ adds E → E+T and E → T
+T T*F | F ->
+F (E) | a ->
+"a+a*a" target</code></pre>
+<div id="grammarWords"></div>
+<p>The grammar is classified by its rules, most restrictive first:</p>
+<table>
+  <tr><th>Type</th><th>Every rule looks like</th></tr>
+  <tr><td>3 · regular</td><td><code>A → wB</code> or <code>A → w</code> (all right-linear), or <code>A → Bw</code> or <code>A → w</code> (all left-linear), with <code>w</code> terminals</td></tr>
+  <tr><td>2 · context-free</td><td><code>A → γ</code>: one nonterminal on the left</td></tr>
+  <tr><td>1 · context-sensitive</td><td><code>α → β</code> with <code>|α| ≤ |β|</code> (noncontracting), plus <code>S → ε</code> if <code>S</code> is never on a right side</td></tr>
+  <tr><td>0 · unrestricted</td><td><code>α → β</code> where <code>α</code> contains a nonterminal</td></tr>
+</table>
+<p><b>Find a derivation</b> searches breadth first. For context-free grammars it uses leftmost derivations, so different results are different parse trees (which is how ambiguity is shown). For context-sensitive grammars the search is complete, because forms never get longer than the target; for unrestricted grammars it is bounded, and “not found” is not a proof.</p>
+
+<h2 id="regex">Regular expressions</h2>
+<p>The Regex tab accepts formal regular expressions: literals, concatenation, <code>|</code> (union), <code>*</code> (zero or more), <code>+</code> (one or more), <code>?</code> (optional), parentheses, and <code>ε</code> for the empty string (an empty alternative such as <code>(a|)</code> also means ε). <code>\x</code> makes any character literal. Spaces are ignored. The backreference playground uses your browser’s own JavaScript regex engine, anchored to match whole lines.</p>
+
+<h2 id="lambda">Lambda cube</h2>
+<h3 id="lambda-syntax">Term syntax</h3>
+<pre><code>term  ::= λ binders . term          abstraction      (also \  fun  lambda)
+        | Π binders . term          dependent type   (also ∀  forall  Pi)
+        | ( x … : term ) -> term    dependent arrow
+        | app -> term               function type, right-associative (also →)
+        | app
+app   ::= atom atom …               application, left-associative
+atom  ::= name | * | □ | ? | ( term )
+binders ::= x y … : term  |  (x : A) (y z : B) …</code></pre>
+<ul>
+  <li><code>*</code> (also <code>Type</code>) is the sort of types; <code>□</code> (also <code>[]</code>, <code>Kind</code>) is the sort of kinds. <code>?</code> is a hole to fill in later.</li>
+  <li>Names are letters, digits, <code>_</code> and <code>'</code>. A binder’s body extends as far right as possible: <code>λx:A. f x y</code> is <code>λx:A. ((f x) y)</code>.</li>
+  <li><code>A -> B</code> is <code>Πx:A. B</code> where <code>B</code> does not mention <code>x</code>; terms are printed that way when possible.</li>
+  <li><code>-- comment</code> runs to the end of the line.</li>
+</ul>
+
+<h3 id="lambda-context">Context</h3>
+<p>One entry per line, checked top to bottom in the current corner of the cube:</p>
+<table>
+  <tr><th>Line</th><th>Meaning</th></tr>
+  <tr><td><code>Nat : *</code></td><td>Declare a constant of a type (here: Nat is a type).</td></tr>
+  <tr><td><code>id := \A:*. \x:A. x</code></td><td>Define a name. Its type is inferred, and the checker unfolds it when comparing types (δ-reduction).</td></tr>
+  <tr><td><code>two : CNat := …</code></td><td>Define a name and check it against a stated type.</td></tr>
+</table>
+
+<h3 id="lambda-postfix">Postfix terms</h3>
+<p>The Postfix view writes the whole setup (context, term, expected type) as one script. A word that is not defined is pushed as a variable. Exactly one term must be left on the stack at the end: that is the term being checked.</p>
+<pre><code>Nat * decl                 \ Nat : *
+zero Nat decl              \ zero : Nat
+id A * x A x lam lam def   \ id := λA:*. λx:A. x
+id Nat @ zero @            \ the term: id Nat zero
+Nat expect                 \ optional expected type</code></pre>
+<div id="lambdaWords"></div>
+<p>The core words also work here (<code>*</code> is redefined as the sort), so repeated pieces can be named, e.g. <code>: endo dup -> ;</code> turns <code>A</code> into <code>A → A</code>.</p>
+
+<h3 id="lambda-rules">Typing rules</h3>
+<p>The checker is one <b>pure type system</b> with sorts <code>*</code> and <code>□</code>, the axiom <code>* : □</code>, and a set of rules <code>(s₁, s₂)</code>. A type <code>Πx:A. B</code> is allowed when <code>A : s₁</code>, <code>B : s₂</code> and <code>(s₁, s₂)</code> is one of the corner’s rules; it then has type <code>s₂</code>.</p>
+<table>
+  <tr><th>Rule</th><th>Lets you write</th><th>Axis</th></tr>
+  <tr><td><code>(*, *)</code></td><td>functions from terms to terms (always on)</td><td>λ→</td></tr>
+  <tr><td><code>(□, *)</code></td><td>terms depending on types: polymorphism</td><td>↑ to λ2</td></tr>
+  <tr><td><code>(□, □)</code></td><td>types depending on types: type operators</td><td>↗ to λω̲</td></tr>
+  <tr><td><code>(*, □)</code></td><td>types depending on terms: dependent types</td><td>→ to λP</td></tr>
+</table>
+<p>Abstraction <code>λx:A. b</code> has type <code>Πx:A. B</code> when <code>b : B</code> and that Π-type is itself allowed. Application <code>f a</code> needs <code>f : Πx:A. B</code> and <code>a : A'</code> with <code>A'</code> convertible to <code>A</code> (equal after β- and δ-reduction); the result has type <code>B[x := a]</code>. The <i>smallest corner</i> shown for a term is the set of rules its derivation (and its context’s) actually used.</p>
+
+<h2 id="ratify">Ratify</h2>
+<p>The interpreters-and-compilers course has its own reference: the Ratify language (grammar, evaluation rules, calls, errors) and every function of its interpreter and compiler are documented in <a href="../ratify/reference.html">ratify/reference.html</a>.</p>
+
+<h2 id="source">Source code</h2>
+<p>Plain HTML, CSS and JavaScript with no build step and no dependencies. Each file starts with a comment describing it.</p>
+<table>
+  <tr><th>File</th><th>What it holds</th></tr>
+  <tr><td><code>shared/postfix.js</code></td><td>The postfix interpreter: <code>tokenize</code>, <code>compile</code> (quotations and definitions), the <code>VM</code> (stack, step limit, errors with positions), the core words, and <code>lit()</code>, which quotes a symbol for output when it would not read back as itself. Global: <code>Postfix</code>.</td></tr>
+  <tr><td><code>shared/shell.js</code></td><td>The About panel, live change log, Check for update / Reload, and service worker registration. <code>APP_BUILD</code> lives here.</td></tr>
+  <tr><td><code>sw.js</code></td><td>Offline cache. Only touches caches named <code>computer_science_explorations-*</code>; every new file must be added to its list.</td></tr>
+  <tr><td><code>chomsky/machines.js</code></td><td>Machine model <code>{family, states, start, accept, edges, input, bottom}</code>; script words (<code>VOCAB</code>), <code>fromScript</code>/<code>toScript</code>; <code>determinism</code>; the <code>Sim</code> class (breadth-first over configurations, with <code>step</code>, <code>back</code>, <code>run</code>, <code>path</code>); <code>regexToNFA</code> (Thompson), <code>determinize</code> (subset construction), <code>minimize</code> (partition refinement), <code>layout</code>. Global: <code>CH.machines</code>.</td></tr>
+  <tr><td><code>chomsky/grammars.js</code></td><td>Grammar model <code>{name, start, rules: [{lhs, rhs}], input}</code>; script words; <code>classify</code>; <code>applicable</code>/<code>leftmostMoves</code>; <code>enumerate</code> (bounded language listing); <code>derive</code> (derivation search, two derivations for ambiguity); <code>parseTree</code>; <code>toNFA</code> and <code>toPDA</code>. Global: <code>CH.grammars</code>.</td></tr>
+  <tr><td><code>chomsky/examples.js</code></td><td>The default machines, grammars and regexes, written as scripts.</td></tr>
+  <tr><td><code>chomsky/lessons.js</code>, <code>learn.js</code></td><td>The guided path: lesson data (text, quizzes, build challenges with a predicate for the target language) and the Learn tab and lesson card. Challenges are checked against every string up to a length.</td></tr>
+  <tr><td><code>chomsky/ui.js</code></td><td>Tabs, the SVG automaton canvas, the drag-and-drop rule editor, simulators, derivation explorer, regex and hierarchy tabs.</td></tr>
+  <tr><td><code>lambda/pts.js</code></td><td>Terms <code>{t: 'sort'|'var'|'pi'|'lam'|'app'|'hole'}</code>; <code>parse</code>, <code>parseContext</code>, <code>show</code>; capture-avoiding <code>subst</code>, <code>alphaEq</code>, <code>whnf</code>, <code>nf</code>, <code>step</code>/<code>evaluate</code>; the <code>Checker</code> (records a derivation tree and the rules used), <code>checkContext</code>, <code>check</code>, <code>minimalCorner</code>; postfix words and <code>setupToPostfix</code>/<code>setupFromPostfix</code>. Global: <code>PTS</code>.</td></tr>
+  <tr><td><code>lambda/lessons.js</code>, <code>ui.js</code></td><td>The eight steps (corner, context, sample terms, exercise) and the page: cube, editors (text, blocks, postfix), results, reduction steps, derivation tree.</td></tr>
+</table>
+<p>To add an exploration: create a folder with an <code>index.html</code> that loads <code>../shared/shell.css</code> and <code>../shared/shell.js</code>, give it an About button (<code>data-about</code>), add a card to the landing page, and list its files in <code>sw.js</code>. To add words to a script language, add entries to that editor’s <code>VOCAB</code> with <code>Postfix.word(signature, description, fn)</code>; they appear on this page automatically.</p>
+</article>
+</div>
+<script src="../shared/postfix.js"></script>
+<script src="../chomsky/machines.js"></script>
+<script src="../chomsky/grammars.js"></script>
+<script src="../lambda/pts.js"></script>
+<script>
+(() => {
+  const table = (vocab, skip) => {
+    const rows = Object.entries(vocab).filter(([n]) => !(skip || []).includes(n)).map(([n, w]) =>
+      `<tr><td><code>${esc(n)}</code></td><td class="sig">${esc(w.sig)}</td><td>${esc(w.doc)}</td></tr>`).join('');
+    return `<table><tr><th>Word</th><th>Stack effect</th><th>Does</th></tr>${rows}</table>`;
+  };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  document.getElementById('coreWords').innerHTML = table(Postfix.CORE);
+  document.getElementById('automataWords').innerHTML = table(CH.machines.VOCAB, ['ε']);
+  document.getElementById('grammarWords').innerHTML = table(CH.grammars.VOCAB, ['ε']);
+  document.getElementById('lambdaWords').innerHTML = table(PTS.VOCAB, ['□']);
+})();
+</script>
+<script src="../shared/shell.js"></script>
+</body>
+</html>
