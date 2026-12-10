@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chomsky Hierarchy · CS Explorations</title>
+<meta name="description" content="Build and run grammars and automata for every level of the Chomsky hierarchy: finite automata, pushdown automata, linear bounded automata and Turing machines.">
+<meta name="theme-color" content="#0f1218">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="stylesheet" href="../shared/shell.css">
+<link rel="stylesheet" href="chomsky.css">
+</head>
+<body data-about-title="the Chomsky Hierarchy explorer" data-about-text="Build grammars (generators) and automata (acceptors) for each level of the Chomsky hierarchy, step through them, and convert between them. Edit by dragging on the canvas or by writing the postfix script; the two stay in sync. Your work is saved in this browser.">
+<header class="topbar">
+  <a class="brand" href="../" title="All explorations"><img src="../icon.svg" alt=""><span class="brand-text">CS Explorations</span></a>
+  <span class="crumb">/ Chomsky hierarchy</span>
+  <nav class="tabs" id="tabs" role="tablist">
+    <button role="tab" data-tab="hierarchy">Hierarchy</button>
+    <button role="tab" data-tab="automata">Automata</button>
+    <button role="tab" data-tab="grammars">Grammars</button>
+    <button role="tab" data-tab="regex">Regex</button>
+  </nav>
+  <span class="spacer"></span>
+  <button class="about-btn" data-about>About</button>
+</header>
+
+<main>
+<!-- ======================= Hierarchy ======================= -->
+<section class="tab" id="tab-hierarchy" hidden>
+  <div class="hier-wrap">
+    <div class="hier" id="hier"></div>
+    <aside class="hier-info" id="hierInfo"></aside>
+  </div>
+</section>
+
+<!-- ======================= Automata ======================= -->
+<section class="tab" id="tab-automata" hidden>
+  <div class="toolbar">
+    <select id="mExamples" title="Load a setup"></select>
+    <select id="mNew" title="Start a new machine">
+      <option value="">New…</option>
+      <option value="fa">Finite automaton (DFA/NFA)</option>
+      <option value="pda">Pushdown automaton</option>
+      <option value="lba">Linear bounded automaton</option>
+      <option value="tm">Turing machine</option>
+    </select>
+    <span class="save-box" id="mSaveBox"></span>
+    <span class="sep"></span>
+    <span class="kind-badge" id="mBadge"></span>
+  </div>
+  <div class="work">
+    <div class="canvas-col">
+      <div class="tools" id="mTools">
+        <button class="btn sm" data-tool="move" title="Drag states; tap an edge to edit its label">✥ Move</button>
+        <button class="btn sm" data-tool="state" title="Tap the canvas to add a state">◯ State</button>
+        <button class="btn sm" data-tool="edge" title="Drag (or tap, then tap) from one state to another">→ Edge</button>
+        <button class="btn sm" data-tool="delete" title="Tap a state or edge to delete it">✕ Delete</button>
+        <span class="sep"></span>
+        <span class="palette" id="mPalette"></span>
+        <span class="spacer"></span>
+        <button class="btn sm" id="mUndo" title="Undo (Ctrl+Z)">↶</button>
+        <button class="btn sm" id="mRedo" title="Redo (Ctrl+Shift+Z)">↷</button>
+        <button class="btn sm" id="mLayout" title="Arrange the states automatically">Arrange</button>
+      </div>
+      <div class="canvas-wrap" id="mWrap">
+        <svg id="mCanvas" aria-label="Automaton diagram"></svg>
+        <div class="pop" id="mPop" hidden></div>
+        <div class="canvas-hint" id="mHint"></div>
+      </div>
+      <div class="sel-bar" id="mSel"></div>
+      <div class="fa-tools" id="mFaTools"></div>
+    </div>
+    <div class="side">
+      <details class="panel" open id="mSimPanel">
+        <summary>Simulate</summary>
+        <div class="sim-in">
+          <input type="text" id="mInput" placeholder="input string" spellcheck="false" autocomplete="off">
+          <button class="btn sm" id="mReset" title="Back to the start">⏮</button>
+          <button class="btn sm" id="mBack" title="One step back">◀</button>
+          <button class="btn sm" id="mStep" title="One step">Step ▶</button>
+          <button class="btn sm pri" id="mRun" title="Animate to the end">Run</button>
+          <button class="btn sm" id="mEnd" title="Jump to the result">⏭</button>
+        </div>
+        <div class="sim-speed"><label>Speed <input type="range" id="mSpeed" min="1" max="10" value="5"></label></div>
+        <div class="sim-status" id="mStatus"></div>
+        <div class="sim-view" id="mView"></div>
+        <details class="sub">
+          <summary>Test many inputs</summary>
+          <textarea id="mBatch" rows="4" spellcheck="false" placeholder="one input per line (an empty line tests ε)"></textarea>
+          <button class="btn sm" id="mBatchRun">Run all</button>
+          <ul class="batch" id="mBatchOut"></ul>
+        </details>
+      </details>
+      <details class="panel" open>
+        <summary>Script <span class="dim">(postfix)</span></summary>
+        <textarea id="mScript" rows="14" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+        <div class="script-msg" id="mScriptMsg"></div>
+        <details class="sub words"><summary>Words</summary><div id="mWords"></div></details>
+      </details>
+      <details class="panel" id="mDetPanel">
+        <summary>Deterministic?</summary>
+        <div id="mDet"></div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= Grammars ======================= -->
+<section class="tab" id="tab-grammars" hidden>
+  <div class="toolbar">
+    <select id="gExamples" title="Load a setup"></select>
+    <button class="btn sm" id="gNew">New grammar</button>
+    <span class="save-box" id="gSaveBox"></span>
+    <span class="sep"></span>
+    <span class="kind-badge" id="gBadge"></span>
+  </div>
+  <div class="work">
+    <div class="canvas-col">
+      <div class="panel open-panel">
+        <div class="rule-head">
+          <span class="dim">Rules · drag symbols from the palette into a rule, drag them around, or drop them on the bin</span>
+          <span class="spacer"></span>
+          <button class="btn sm" id="gUndo" title="Undo (Ctrl+Z)">↶</button>
+          <button class="btn sm" id="gRedo" title="Redo">↷</button>
+        </div>
+        <div class="gpalette" id="gPalette"></div>
+        <div class="rules" id="gRules"></div>
+        <div class="rule-foot">
+          <button class="btn sm" id="gAddRule">+ Rule</button>
+          <label class="dim">Start <select id="gStart"></select></label>
+          <span class="spacer"></span>
+          <span class="bin" id="gBin" title="Drop here to delete">🗑 bin</span>
+        </div>
+        <div class="gclass" id="gClass"></div>
+      </div>
+      <div class="panel open-panel">
+        <div class="rule-head"><b>Derive step by step</b><span class="spacer"></span>
+          <label class="dim"><input type="checkbox" id="gLeftmost" checked> leftmost only</label>
+          <button class="btn sm" id="gRestart">Restart</button>
+          <button class="btn sm" id="gUndoStep">Undo step</button>
+          <button class="btn sm" id="gRandom">Random</button>
+        </div>
+        <div class="form-view" id="gForm"></div>
+        <div class="moves" id="gMoves"></div>
+        <ol class="deriv" id="gDeriv"></ol>
+      </div>
+    </div>
+    <div class="side">
+      <details class="panel" open>
+        <summary>Find a derivation</summary>
+        <div class="sim-in">
+          <input type="text" id="gTarget" placeholder="target string" spellcheck="false" autocomplete="off">
+          <button class="btn sm pri" id="gFind">Find</button>
+        </div>
+        <div id="gFound"></div>
+        <div class="bridge" id="gBridge"></div>
+      </details>
+      <details class="panel" open>
+        <summary>Language sample</summary>
+        <div class="sim-in"><label class="dim">Words up to length <input type="number" id="gLen" min="0" max="14" value="6"></label><button class="btn sm" id="gEnum">List</button></div>
+        <div id="gWordsOut"></div>
+      </details>
+      <details class="panel" open>
+        <summary>Script <span class="dim">(postfix)</span></summary>
+        <textarea id="gScript" rows="11" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+        <div class="script-msg" id="gScriptMsg"></div>
+        <details class="sub words"><summary>Words</summary><div id="gWords"></div></details>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= Regex ======================= -->
+<section class="tab" id="tab-regex" hidden>
+  <div class="regex-wrap">
+    <div class="panel open-panel">
+      <h2>Regular expressions → automata</h2>
+      <p class="muted">A regular expression uses only union <code>|</code>, concatenation and star <code>*</code> (plus the shorthands <code>+</code> and <code>?</code>). Thompson’s construction turns it into an ε-NFA, the subset construction into a DFA, and minimisation into the smallest DFA, which is unique.</p>
+      <div class="sim-in">
+        <input type="text" id="rInput" value="(a|b)*abb" spellcheck="false" autocomplete="off">
+        <button class="btn sm" id="rNfa">ε-NFA</button>
+        <button class="btn sm" id="rDfa">DFA</button>
+        <button class="btn sm pri" id="rMin">Minimal DFA</button>
+      </div>
+      <div class="chips" id="rExamples"></div>
+      <div class="script-msg" id="rMsg"></div>
+      <div class="sizes" id="rSizes"></div>
+    </div>
+    <div class="panel open-panel">
+      <h2>“Regex” is not always regular</h2>
+      <p class="muted">Programming-language regex engines add backreferences like <code>\1</code> (“the same text again”). That one feature leaves the regular languages behind. Try these with your own test strings; each line is matched as a whole.</p>
+      <div class="br-list" id="brList"></div>
+      <div class="sim-in"><input type="text" id="brInput" spellcheck="false" autocomplete="off"></div>
+      <textarea id="brTests" rows="4" spellcheck="false"></textarea>
+      <div class="br-class" id="brClass"></div>
+      <ul class="batch" id="brOut"></ul>
+    </div>
+  </div>
+</section>
+</main>
+
+<script src="../shared/postfix.js"></script>
+<script src="machines.js"></script>
+<script src="grammars.js"></script>
+<script src="examples.js"></script>
+<script src="ui.js"></script>
+<script src="../shared/shell.js"></script>
+</body>
+</html>
