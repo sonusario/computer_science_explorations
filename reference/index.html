@@ -55,6 +55,9 @@
   <a class="sub" href="#lambda-context">Context</a>
   <a class="sub" href="#lambda-postfix">Postfix terms</a>
   <a class="sub" href="#lambda-rules">Typing rules</a>
+  <a href="#gates">Gate scripts</a>
+  <a class="sub" href="#gates-binary">Binary words</a>
+  <a class="sub" href="#gates-ternary">Ternary words</a>
   <a href="#source">Source code</a>
 </nav>
 <article>
@@ -198,6 +201,19 @@ Nat expect                 \ optional expected type</code></pre>
 </table>
 <p>Abstraction <code>λx:A. b</code> has type <code>Πx:A. B</code> when <code>b : B</code> and that Π-type is itself allowed. Application <code>f a</code> needs <code>f : Πx:A. B</code> and <code>a : A'</code> with <code>A'</code> convertible to <code>A</code> (equal after β- and δ-reduction); the result has type <code>B[x := a]</code>. The <i>smallest corner</i> shown for a term is the set of rules its derivation (and its context’s) actually used.</p>
 
+<h2 id="gates">Gate scripts</h2>
+<p>The universal gates exploration writes the whole workspace (logic, gates, the circuit on the board) as one script. Inside a gate's <code>[ … ]</code> words compute values for one row at a time; outside, they wire the circuit, where only your own gates (capitalised names) and constants are allowed. <code>Name.k</code> applies a gate and keeps only its k-th output. The maths behind the trap list is in <a href="https://github.com/sonusario/computer_science_explorations/blob/main/docs/gates.md">docs/gates.md</a>.</p>
+<pre><code>ternary
+constants
+"WEBB" [ a b max inc ] gate      \ a gate from an expression
+"G" 2 "-0+0+-+-0" table          \ a gate from its truth table
+2 inputs
+a b WEBB  dup WEBB  dup WEBB     \ the circuit: MAX</code></pre>
+<h3 id="gates-binary">Binary words</h3>
+<div id="gatesWords2"></div>
+<h3 id="gates-ternary">Ternary words</h3>
+<div id="gatesWords3"></div>
+
 <h2 id="source">Source code</h2>
 <p>Plain HTML, CSS and JavaScript with no build step and no dependencies. Each file starts with a comment describing it.</p>
 <table>
@@ -211,6 +227,9 @@ Nat expect                 \ optional expected type</code></pre>
   <tr><td><code>chomsky/lessons.js</code>, <code>learn.js</code></td><td>The guided path: lesson data (text, quizzes, build challenges with a predicate for the target language) and the Learn tab and lesson card. Challenges are checked against every string up to a length.</td></tr>
   <tr><td><code>chomsky/ui.js</code></td><td>Tabs, the SVG automaton canvas, the drag-and-drop rule editor, simulators, derivation explorer, regex and hierarchy tabs.</td></tr>
   <tr><td><code>lambda/pts.js</code></td><td>Terms <code>{t: 'sort'|'var'|'pi'|'lam'|'app'|'hole'}</code>; <code>parse</code>, <code>parseContext</code>, <code>show</code>; capture-avoiding <code>subst</code>, <code>alphaEq</code>, <code>whnf</code>, <code>nf</code>, <code>step</code>/<code>evaluate</code>; the <code>Checker</code> (records a derivation tree and the rules used), <code>checkContext</code>, <code>check</code>, <code>minimalCorner</code>; postfix words and <code>setupToPostfix</code>/<code>setupFromPostfix</code>. Global: <code>PTS</code>.</td></tr>
+  <tr><td><code>gates/logic.js</code></td><td>Gates <code>{name, k, n, m, rows}</code> over digits 0..k−1; the traps (<code>TRAPS[2]</code>: Post's five, <code>TRAPS[3]</code>: the eighteen) as relations, <code>breaks</code> (with a counterexample), <code>analyse</code>, <code>reversibleInfo</code>, censuses (<code>countSheffer</code>, <code>countReversible</code>), circuit evaluation. Global: <code>Logic</code>.</td></tr>
+  <tr><td><code>gates/script.js</code></td><td>The gate script: <code>read</code>/<code>write</code> between text and workspace, <code>gateFromExpr</code>, <code>wordsFor(k)</code>. Global: <code>GateScript</code>.</td></tr>
+  <tr><td><code>gates/lessons.js</code>, <code>ui.js</code></td><td>The fourteen steps (setup script, build/find/quiz goals) and gate library; the page: trap list, circuit board, truth-table editor, script tab. Full API: <code>docs/gates.md</code>.</td></tr>
   <tr><td><code>lambda/lessons.js</code>, <code>ui.js</code></td><td>The eight steps (corner, context, sample terms, exercise) and the page: cube, editors (text, blocks, postfix), results, reduction steps, derivation tree.</td></tr>
 </table>
 <p>To add an exploration: create a folder with an <code>index.html</code> that loads <code>../shared/shell.css</code> and <code>../shared/shell.js</code>, give it an About button (<code>data-about</code>), add a card to the landing page, and list its files in <code>sw.js</code>. To add words to a script language, add entries to that editor’s <code>VOCAB</code> with <code>Postfix.word(signature, description, fn)</code>; they appear on this page automatically.</p>
@@ -220,6 +239,8 @@ Nat expect                 \ optional expected type</code></pre>
 <script src="../chomsky/machines.js"></script>
 <script src="../chomsky/grammars.js"></script>
 <script src="../lambda/pts.js"></script>
+<script src="../gates/logic.js"></script>
+<script src="../gates/script.js"></script>
 <script>
 (() => {
   const table = (vocab, skip) => {
@@ -232,6 +253,7 @@ Nat expect                 \ optional expected type</code></pre>
   document.getElementById('automataWords').innerHTML = table(CH.machines.VOCAB, ['ε']);
   document.getElementById('grammarWords').innerHTML = table(CH.grammars.VOCAB, ['ε']);
   document.getElementById('lambdaWords').innerHTML = table(PTS.VOCAB, ['□']);
+  for (const k of [2, 3]) document.getElementById('gatesWords' + k).innerHTML = table(Object.fromEntries(GateScript.wordsFor(k).map(([n, sig, doc]) => [n, { sig, doc }])));
 })();
 </script>
 <script src="../shared/shell.js"></script>

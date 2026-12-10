@@ -11,7 +11,8 @@ const FILES = [
   'chomsky/', 'chomsky/index.html', 'chomsky/chomsky.css', 'chomsky/machines.js', 'chomsky/grammars.js',
   'chomsky/examples.js', 'chomsky/lessons.js', 'chomsky/ui.js', 'chomsky/learn.js',
   'lambda/', 'lambda/index.html', 'lambda/lambda.css', 'lambda/pts.js', 'lambda/lessons.js', 'lambda/ui.js',
-  'reference/', 'reference/index.html'
+  'reference/', 'reference/index.html',
+  'gates/', 'gates/index.html', 'gates/gates.css', 'gates/logic.js', 'gates/script.js', 'gates/lessons.js', 'gates/ui.js'
 ];
 const buildOf = text => { const m = /APP_BUILD = ['"]([^'"]*)['"]/.exec(text || ''); return m ? m[1] : ''; };
 const ONE = { ignoreSearch: true, ignoreVary: true };
