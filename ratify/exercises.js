@@ -406,6 +406,180 @@ function isInert(list, depth) {
   ref: (l, d) => R.isInert(l, d)
 };
 
+const N = root.RatifyNative || (typeof require !== 'undefined' ? require('./native.js') : null);
+
+EX.leb128 = {
+  fn: 'leb128', sig: 'leb128(n, signed) → number[]',
+  starter:
+`// Encode an integer as LEB128 bytes, the way WebAssembly stores
+// almost every number. 7 bits go in each byte, lowest bits first;
+// the top bit (0x80) of a byte means "more bytes follow".
+//   unsigned: stop when the remaining value is 0
+//   signed:   stop when the remaining value is 0 and bit 0x40 of the
+//             last byte is clear, or -1 and bit 0x40 is set
+//             (use >> so the sign is kept)
+// leb128(624485, false) -> [0xE5, 0x8E, 0x26]
+// leb128(-123456, true) -> [0xC0, 0xBB, 0x78]
+function leb128(n, signed) {
+  const out = [];
+  // TODO
+  return out;
+}`,
+  solution:
+`function leb128(n, signed) {
+  const out = [];
+  if (!signed) {
+    n = n >>> 0;
+    do {
+      let b = n & 0x7f;
+      n >>>= 7;
+      if (n) b |= 0x80;
+      out.push(b);
+    } while (n);
+    return out;
+  }
+  for (;;) {
+    const b = n & 0x7f;
+    n >>= 7;
+    const done = (n === 0 && !(b & 0x40)) || (n === -1 && (b & 0x40));
+    out.push(done ? b : b | 0x80);
+    if (done) return out;
+  }
+}`,
+  cases: () => [[0, false], [1, false], [127, false], [128, false], [300, false], [624485, false], [4294967295, false],
+    [0, true], [63, true], [64, true], [-1, true], [-64, true], [-65, true], [-123456, true], [2147483647, true]]
+    .map(([n, sg]) => ({ label: `${n}, ${sg ? 'signed' : 'unsigned'}`, args: [n, sg] })),
+  ref: (n, sg) => N.leb128(n, sg)
+};
+
+// A small memory for the encodeValue tests: addresses are byte offsets, 4 bytes per i32.
+function testHeap() {
+  const mem = new Map(), syms = [];
+  let next = 1024;
+  return {
+    mem, syms,
+    intern(w) { let i = syms.indexOf(w); if (i < 0) { i = syms.length; syms.push(w); } return i; },
+    alloc(nWords) { const a = next; next += 4 * nWords; return a; },
+    store(addr, v) {
+      if (addr % 4) throw new Error('store at ' + addr + ': addresses of i32 values are multiples of 4');
+      mem.set(addr, v | 0);
+    }
+  };
+}
+EX.encodeValue = {
+  fn: 'encodeValue', sig: 'encodeValue(x, heap) → i32',
+  starter:
+`// Store a Ratify value in linear memory and return its 32-bit value.
+//   a word -> heap.intern(word) * 2 + 1          (odd: the low bit tags words)
+//   a list -> encode its items first, then
+//             addr = heap.alloc(items + 1)       (in 4-byte slots)
+//             heap.store(addr, length)
+//             heap.store(addr + 4 * (i + 1), item i's value)
+//             and return addr                     (a multiple of 4: even)
+function encodeValue(x, heap) {
+  // TODO
+}`,
+  solution:
+`function encodeValue(x, heap) {
+  if (!Array.isArray(x)) return heap.intern(x) * 2 + 1;
+  const values = x.map(item => encodeValue(item, heap));
+  const addr = heap.alloc(x.length + 1);
+  heap.store(addr, x.length);
+  values.forEach((v, i) => heap.store(addr + 4 * (i + 1), v));
+  return addr;
+}`,
+  cases: () => ['hello', '(a b c)', '()', '(a (b (c)) () d)', '((x) f (-> x x))', '(@ /@ $ ->)']
+    .map(s => ({ label: s, src: s })),
+  run: (fn, c) => {
+    const x = tree(c.src)[0];
+    const heap = testHeap();
+    const v = (fn || N.encodeValue)(x, heap);
+    if (typeof v !== 'number') throw new Error('return the 32-bit value (a number)');
+    const back = N.decodeValue(v | 0, a => { if (!heap.mem.has(a)) throw new Error('nothing stored at ' + a); return heap.mem.get(a); }, heap.syms);
+    return { tag: Array.isArray(x) ? 'even (an address)' : 'odd (a word)', decodesTo: back, tagOk: Array.isArray(x) ? (v & 1) === 0 : (v & 1) === 1 };
+  },
+  ref: null
+};
+
+EX.compileMatch = {
+  fn: 'compileMatch', sig: 'compileMatch(matches, params, sym) → string[]',
+  starter:
+`// Emit WebAssembly instructions (as text) that leave 1 on the stack when a
+// clause's conditions hold and 0 when they don't. All inputs are present:
+// input i is in local i. sym(word) gives a word's 32-bit value.
+//   a literal condition at position i:  local.get i, i32.const <sym>, i32.eq
+//   a condition naming parameter j:     local.get j, local.get i, call $equal
+//     (j is that name's LAST position in params; skip it when j === i,
+//      a parameter in its own place always matches)
+//   combine two tests with i32.and; if every test was skipped, i32.const 1
+// Example for ((x y) eq (y x -> T)):  local.get 1, local.get 0, call $equal,
+//                                     local.get 0, local.get 1, call $equal, i32.and
+function compileMatch(matches, params, sym) {
+  const out = [];
+  // TODO
+  return out;
+}`,
+  solution:
+`function compileMatch(matches, params, sym) {
+  const last = new Map();
+  params.forEach((p, i) => last.set(p, i));
+  const out = [];
+  let tests = 0;
+  matches.forEach((m, i) => {
+    if (last.has(m)) {
+      const j = last.get(m);
+      if (j === i) return;
+      out.push('local.get ' + j, 'local.get ' + i, 'call $equal');
+    } else {
+      out.push('local.get ' + i, 'i32.const ' + sym(m), 'i32.eq');
+    }
+    if (++tests > 1) out.push('i32.and');
+  });
+  if (!tests) out.push('i32.const 1');
+  return out;
+}`,
+  cases: () => [
+    ['((b) NOT (F -> T))', ['F', 'T']], ['((x y) eq (y x -> T))', ['a a', 'a b', '(p) (p)', '(p) (q)']],
+    ['((1 2) typical (hello world -> yes))', ['hello world', 'hello there', 'bye world']],
+    ['((eat until) eater (until until -> done))', ['s s', 'a s']], ['((x y) f (x y -> same))', ['a b']],
+    ['((x x) f (a x -> yes))', ['a b', 'b b', 'a a']], ['((x y z) f (x a z -> yes))', ['p a q', 'p b q']]]
+    .map(([d, argSets]) => ({ label: d, def: d, argSets })),
+  run: (fn, c) => {
+    const d = def(c.def), clause = d.clauses[0];
+    const heap = testHeap();
+    const sym = w => heap.intern(w) * 2 + 1;
+    const out = {};
+    for (const a of c.argSets) {
+      const args = tree(a);
+      if (!fn) { out[a] = R.selectClause({ params: d.params, clauses: [clause] }, args) ? 1 : 0; continue; }
+      const code = fn(clause.matches, d.params, sym);
+      if (!Array.isArray(code)) throw new Error('return an array of instruction strings');
+      const locals = args.map(x => N.encodeValue(x, heap));
+      const load = addr => heap.mem.get(addr);
+      out[a] = runTiny(code, locals, (x, y) => R.equal(N.decodeValue(x, load, heap.syms), N.decodeValue(y, load, heap.syms)) ? 1 : 0);
+    }
+    return out;
+  },
+  ref: null
+};
+
+// Runs the few instructions compileMatch may use, and insists on exactly one result.
+function runTiny(code, locals, equal) {
+  const st = [];
+  const need = (k, op) => { if (st.length < k) throw new Error(op + ' needs ' + k + ' value(s) on the stack'); };
+  for (const line of code) {
+    const [op, arg] = String(line).trim().split(/\s+/);
+    if (op === 'local.get') { if (!(+arg in locals)) throw new Error('no local ' + arg); st.push(locals[+arg]); }
+    else if (op === 'i32.const') st.push(+arg | 0);
+    else if (op === 'i32.eq') { need(2, op); const b = st.pop(), a = st.pop(); st.push(a === b ? 1 : 0); }
+    else if (op === 'i32.and') { need(2, op); const b = st.pop(), a = st.pop(); st.push(a & b); }
+    else if (op === 'call' && arg === '$equal') { need(2, op); const b = st.pop(), a = st.pop(); st.push(equal(a, b)); }
+    else throw new Error('unexpected instruction: ' + line);
+  }
+  if (st.length !== 1) throw new Error('the code should leave exactly one value on the stack (it left ' + st.length + ')');
+  return st[0] ? 1 : 0;
+}
+
 /** Build the learner's function from their code. */
 function load(ex, code) {
   const names = ['RatifyError', 'equal', 'show', 'tokenize', 'read', 'parseDefinition', 'applyDefinition'].filter(n => n !== ex.fn);
