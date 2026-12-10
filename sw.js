@@ -12,6 +12,7 @@ const FILES = [
   'chomsky/examples.js', 'chomsky/lessons.js', 'chomsky/ui.js', 'chomsky/learn.js',
   'lambda/', 'lambda/index.html', 'lambda/lambda.css', 'lambda/pts.js', 'lambda/lessons.js', 'lambda/ui.js',
   'reference/', 'reference/index.html',
+  'gates/', 'gates/index.html', 'gates/gates.css', 'gates/logic.js', 'gates/script.js', 'gates/lessons.js', 'gates/ui.js',
   'ratify/', 'ratify/index.html', 'ratify/reference.html', 'ratify/ratify.css', 'ratify/core.js', 'ratify/lessons.js',
   'ratify/exercises.js', 'ratify/worker.js', 'ratify/ui.js'
 ];

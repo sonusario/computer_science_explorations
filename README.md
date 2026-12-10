@@ -25,6 +25,9 @@ Generators and acceptors for every level, with default setups and room to build 
 ### The lambda cube (`lambda/`)
 A pure type system checker for all eight corners of Barendregt's cube (λ→, λ2, λω̲, λω, λP, λP2, λPω̲, λC). Eight guided steps climb from simple types to the Calculus of Constructions (Church numerals, type operators, Fω pairs, length-indexed vectors, proofs as programs, Leibniz equality), plus a playground. Each step ends with an exercise the checker grades (write a term of a target type, or find the axis a type needs). It reports the type, the smallest corner a term needs, the normal form, β/δ reduction steps and the full typing derivation.
 
+### Universal gates (`gates/`)
+What makes a set of logic gates universal, in binary and in balanced ternary (−, 0, +), and which gates are both universal and reversible. Guided steps lead from building NOT out of NAND to discovering Post's five "traps" (keeps 0, keeps 1, monotone, self-dual, affine), then the eighteen traps for three values, and finally reversible universal gates: three binary wires (Toffoli, Fredkin, your own) versus two ternary wires. Circuits are wired by drag and drop and kept in sync with a postfix script; a truth-table editor, a live trap list with counterexamples, and censuses (for example, 3,774 of the 19,683 two-input ternary gates are universal alone). Full reference for the maths, the script and the code: [docs/gates.md](docs/gates.md).
+
 ### Interpreters and compilers, with Ratify (`ratify/`)
 A guided course that builds an interpreter and then a compiler for Ratify, sonus's stack-and-rewriting language (the 2020 `ratify_py` dialect from The Sterling Python Archive). Fourteen short steps, each with a short lesson, an explorer and, where it fits, an exercise checked against the reference implementation in a Web Worker:
 
@@ -66,6 +69,7 @@ shared/shell.js       About panel, change log, update buttons, service worker re
 shared/postfix.js     the postfix interpreter shared by all explorations
 chomsky/              the Chomsky hierarchy explorer (lessons.js + learn.js hold the guided path)
 lambda/               the lambda cube
+gates/                universal and reversible logic gates (reference: docs/gates.md)
 ratify/               interpreters and compilers, with Ratify (see ratify/reference.html)
 reference/            script and syntax reference; word tables are generated from the live vocabularies
 sw.js                 offline cache (only touches caches named computer_science_explorations-*)
