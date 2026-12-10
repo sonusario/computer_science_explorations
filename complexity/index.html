@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Time and Space Complexity · CS Explorations</title>
+<meta name="description" content="Predict how programs grow, then measure them: steps and memory counted exactly, growth classes from O(1) to exponential, built with drag-and-drop blocks or a postfix script.">
+<meta name="theme-color" content="#0f1218">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="stylesheet" href="../shared/shell.css">
+<link rel="stylesheet" href="complexity.css">
+</head>
+<body data-about-title="Time and Space Complexity" data-about-text="Predict how a program's cost grows with its input, then measure it: every step and every memory cell is counted exactly, for n = 1, 2, 4, … 1024. Build programs from blocks or write them in the postfix script. Your work is saved in this browser.">
+<header class="topbar">
+  <a class="brand" href="../" title="All explorations"><img src="../icon.svg" alt=""><span class="brand-text">CS Explorations</span></a>
+  <span class="crumb">/ Time and space complexity</span>
+  <span class="spacer"></span>
+  <a class="ref-link" href="../reference/#complexity">Reference</a>
+  <button class="about-btn" data-about>About</button>
+</header>
+<nav class="steps-nav" id="stepsNav" aria-label="Steps"></nav>
+<main class="c-main">
+  <section class="c-left">
+    <article class="c-card" id="stepCard"></article>
+  </section>
+  <section class="c-right">
+    <div class="c-card work">
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" data-tab="blocks">Blocks</button>
+        <button class="tab" role="tab" data-tab="script">Script</button>
+        <span class="spacer"></span>
+        <select id="examples" class="ex-sel" aria-label="Load an example" hidden></select>
+      </div>
+      <div class="tabpane" id="tab-blocks">
+        <div class="palette" id="palette"></div>
+        <div class="blocks-wrap" id="blocksWrap"><div id="blocks"></div></div>
+        <div class="dim small" id="blocksHelp">Drag blocks from the row above into the program. Drag a block by its ⠿ handle to move it, or out of the program to remove it. Tap a block above to add it at the end.</div>
+      </div>
+      <div class="tabpane" id="tab-script" hidden>
+        <textarea id="script" rows="12" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Postfix script"></textarea>
+        <div class="script-msg" id="scriptMsg"></div>
+        <details class="ref"><summary>Words</summary><div id="words"></div></details>
+      </div>
+    </div>
+    <div class="c-card" id="results" aria-live="polite">
+      <div class="res-head">
+        <h3>Results</h3>
+        <label class="kind" title="The order of the numbers the input word gives">Input
+          <select id="kind"></select></label>
+        <span class="spacer"></span>
+        <span class="seg" role="group" aria-label="Chart">
+          <button class="segb" data-chart="time">Time</button><button class="segb" data-chart="space">Memory</button>
+        </span>
+        <label class="switch"><input type="checkbox" id="logScale"> log scale</label>
+      </div>
+      <div id="resBody"></div>
+    </div>
+  </section>
+</main>
+<div id="dropLine" class="drop-line" hidden></div>
+<script src="../shared/postfix.js"></script>
+<script src="machine.js"></script>
+<script src="lessons.js"></script>
+<script src="ui.js"></script>
+<script src="../shared/shell.js"></script>
+</body>
+</html>

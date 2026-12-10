@@ -4,7 +4,7 @@
 // Every app on sonusario.github.io shares one Cache Storage, so this worker
 // only ever touches caches whose names start with its own prefix.
 const PREFIX = 'computer_science_explorations-';
-const CACHE = PREFIX + 'v4';
+const CACHE = PREFIX + 'v5';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png',
   'shared/shell.css', 'shared/shell.js', 'shared/postfix.js',
@@ -14,7 +14,8 @@ const FILES = [
   'reference/', 'reference/index.html',
   'gates/', 'gates/index.html', 'gates/gates.css', 'gates/logic.js', 'gates/script.js', 'gates/lessons.js', 'gates/ui.js',
   'ratify/', 'ratify/index.html', 'ratify/reference.html', 'ratify/ratify.css', 'ratify/core.js', 'ratify/native.js', 'ratify/lessons.js',
-  'ratify/exercises.js', 'ratify/worker.js', 'ratify/ui.js'
+  'ratify/exercises.js', 'ratify/worker.js', 'ratify/ui.js',
+  'complexity/', 'complexity/index.html', 'complexity/complexity.css', 'complexity/machine.js', 'complexity/lessons.js', 'complexity/ui.js'
 ];
 const buildOf = text => { const m = /APP_BUILD = ['"]([^'"]*)['"]/.exec(text || ''); return m ? m[1] : ''; };
 const ONE = { ignoreSearch: true, ignoreVary: true };
