@@ -177,5 +177,5 @@ function lit(s, reserved) {
   return s;
 }
 
-global.Postfix = { run, tokenize, compile, CORE, Quote, PostfixError, show, lit, word };
+global.Postfix = { run, tokenize, compile, CORE, Quote, PostfixError, show, lit, word, VM };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -59,6 +59,7 @@
   <a class="sub" href="#gates-binary">Binary words</a>
   <a class="sub" href="#gates-ternary">Ternary words</a>
   <a href="#ratify">Ratify</a>
+  <a href="#complexity">Complexity programs</a>
   <a href="#source">Source code</a>
 </nav>
 <article>
@@ -217,6 +218,19 @@ a b WEBB  dup WEBB  dup WEBB     \ the circuit: MAX</code></pre>
 <h2 id="ratify">Ratify</h2>
 <p>The interpreters-and-compilers course has its own reference: the Ratify language (grammar, evaluation rules, calls, errors) and every function of its interpreter and compiler are documented in <a href="../ratify/reference.html">ratify/reference.html</a>.</p>
 
+<h2 id="complexity">Complexity programs</h2>
+<p>The time and space complexity exploration runs a program for n = 1, 2, 4, … 1024 and counts its cost. <b>Time</b>: every word, number and <code>[ … ]</code> run is one step, loops add one step per pass, and words that touch many cells charge one step per cell. <b>Memory</b>: the peak of stack items + unfinished calls + variables + live array cells, not counting the input. Unlike the other scripts, unknown words are errors, and <code>&gt;x</code> stores the top of the stack in a variable <code>x</code> that the bare word <code>x</code> then pushes. How the growth class is named, and the lessons, are in <a href="https://github.com/sonusario/computer_science_explorations/blob/main/docs/complexity.md">docs/complexity.md</a>.</p>
+<pre><code>( binary search for n in the sorted input )
+: bsearch ( arr x -- i )  &gt;x &gt;a
+  0 &gt;lo  a len &gt;hi
+  [ lo hi &lt; ] [
+    lo hi + 2 / &gt;mid
+    a mid @ x &lt;  [ mid 1 + &gt;lo ] [ mid &gt;hi ] if
+  ] while
+  lo ;
+input n bsearch</code></pre>
+<div id="complexityWords"></div>
+
 <h2 id="source">Source code</h2>
 <p>Plain HTML, CSS and JavaScript with no build step and no dependencies. Each file starts with a comment describing it.</p>
 <table>
@@ -233,6 +247,8 @@ a b WEBB  dup WEBB  dup WEBB     \ the circuit: MAX</code></pre>
   <tr><td><code>gates/logic.js</code></td><td>Gates <code>{name, k, n, m, rows}</code> over digits 0..k−1; the traps (<code>TRAPS[2]</code>: Post's five, <code>TRAPS[3]</code>: the eighteen) as relations, <code>breaks</code> (with a counterexample), <code>analyse</code>, <code>reversibleInfo</code>, censuses (<code>countSheffer</code>, <code>countReversible</code>), circuit evaluation. Global: <code>Logic</code>.</td></tr>
   <tr><td><code>gates/script.js</code></td><td>The gate script: <code>read</code>/<code>write</code> between text and workspace, <code>gateFromExpr</code>, <code>wordsFor(k)</code>. Global: <code>GateScript</code>.</td></tr>
   <tr><td><code>gates/lessons.js</code>, <code>ui.js</code></td><td>The fourteen steps (setup script, build/find/quiz goals) and gate library; the page: trap list, circuit board, truth-table editor, script tab. Full API: <code>docs/gates.md</code>.</td></tr>
+  <tr><td><code>complexity/machine.js</code></td><td><code>CountingVM</code> (extends <code>Postfix.VM</code> to charge steps and track peak memory, call depth and variables), <code>VOCAB</code>, <code>measure</code> (runs n = 1, 2, 4, …), <code>classify</code> (names the growth), and the blocks: <code>blocksToScript</code>, <code>scriptToBlocks</code>, <code>tidyBlocks</code>. Global: <code>Complexity</code>.</td></tr>
+  <tr><td><code>complexity/lessons.js</code>, <code>ui.js</code></td><td>The fifteen steps (quiz, build, find and witness goals) and example programs; the page: block editor (drag and drop), script tab, results chart and table. Full API: <code>docs/complexity.md</code>.</td></tr>
   <tr><td><code>lambda/lessons.js</code>, <code>ui.js</code></td><td>The eight steps (corner, context, sample terms, exercise) and the page: cube, editors (text, blocks, postfix), results, reduction steps, derivation tree.</td></tr>
 </table>
 <p>To add an exploration: create a folder with an <code>index.html</code> that loads <code>../shared/shell.css</code> and <code>../shared/shell.js</code>, give it an About button (<code>data-about</code>), add a card to the landing page, and list its files in <code>sw.js</code>. To add words to a script language, add entries to that editor’s <code>VOCAB</code> with <code>Postfix.word(signature, description, fn)</code>; they appear on this page automatically.</p>
@@ -244,6 +260,7 @@ a b WEBB  dup WEBB  dup WEBB     \ the circuit: MAX</code></pre>
 <script src="../lambda/pts.js"></script>
 <script src="../gates/logic.js"></script>
 <script src="../gates/script.js"></script>
+<script src="../complexity/machine.js"></script>
 <script>
 (() => {
   const table = (vocab, skip) => {
@@ -256,6 +273,7 @@ a b WEBB  dup WEBB  dup WEBB     \ the circuit: MAX</code></pre>
   document.getElementById('automataWords').innerHTML = table(CH.machines.VOCAB, ['ε']);
   document.getElementById('grammarWords').innerHTML = table(CH.grammars.VOCAB, ['ε']);
   document.getElementById('lambdaWords').innerHTML = table(PTS.VOCAB, ['□']);
+  document.getElementById('complexityWords').innerHTML = table(Object.fromEntries(Complexity.wordsList().map(([n, sig, doc]) => [n, { sig, doc }])));
   for (const k of [2, 3]) document.getElementById('gatesWords' + k).innerHTML = table(Object.fromEntries(GateScript.wordsFor(k).map(([n, sig, doc]) => [n, { sig, doc }])));
 })();
 </script>

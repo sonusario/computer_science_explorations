@@ -37,6 +37,9 @@ A guided course that builds an interpreter and then a compiler for Ratify, sonus
 
 `ratify/core.js` also loads in Node (`require('./ratify/core.js')`). It was checked against the original Python interpreter on 2,500 randomly generated runs.
 
+### Time and space complexity (`complexity/`)
+Predict how a program's cost grows, then measure it. Programs (drag-and-drop loop blocks, or the postfix script with arrays, variables and recursion) run for n = 1, 2, 4, … 1024 on a counting machine: every step and every memory cell is counted exactly, and the growth is named (Θ(1) to Θ(n³), or exponential with its base) and charted. Fifteen guided steps, most opening with a prediction that hides the results until answered: counting steps, nested and triangle loops, constants, choosing c and n₀ for big-O, better ideas (Gauss's sum), halving and n log n, binary vs linear search, best/worst/average case on sorted, reversed and shuffled input, insertion vs merge sort and the n log n lower bound, measuring memory, recursion depth, naive Fibonacci's blow-up, memoisation and its O(1)-memory rewrite, and amortised growable arrays; then a playground with 18 examples. Full reference: [docs/complexity.md](docs/complexity.md).
+
 ## The postfix script
 
 The full reference (every word, the term syntax, the typing rules and a source code map) is at [`reference/`](reference/index.html).
