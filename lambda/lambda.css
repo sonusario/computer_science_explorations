@@ -28,7 +28,6 @@
 .vtx .need-ring { fill: none; stroke: var(--acc2); stroke-width: 2.2; stroke-dasharray: 4 3; }
 .vtx:focus { outline: none; }
 .vtx:focus-visible .vdot { stroke: #fff; }
-.legend text { font: 12px var(--sans); }
 .axes { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: 13px; }
 .axis { display: flex; gap: 6px; align-items: baseline; cursor: pointer; }
 .axis b { color: var(--c); font-family: var(--mono); }
@@ -92,3 +91,12 @@ details.sub > summary { cursor: pointer; color: var(--mute); font-size: 13px; }
   .col-left { position: static; }
   .crumb, .brand-text { display: none; }
 }
+.exercise { border-color: #2c4058; background: #141b26; }
+.ex-head { display: flex; gap: 8px; align-items: center; }
+.exercise p { margin: 6px 0; }
+.ex-actions { display: flex; gap: 6px; }
+.ex-sol { margin-top: 6px; font-size: 13px; }
+.ex-sol code { color: #e8d9a8; }
+.ref-link { display: inline-block; margin-top: 6px; font-size: 12.5px; }
+a.about-btn { text-decoration: none; }
+@media (max-width: 900px) { .ref-top { display: none; } }

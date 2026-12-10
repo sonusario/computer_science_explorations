@@ -17,16 +17,26 @@
   <a class="brand" href="../" title="All explorations"><img src="../icon.svg" alt=""><span class="brand-text">CS Explorations</span></a>
   <span class="crumb">/ Chomsky hierarchy</span>
   <nav class="tabs" id="tabs" role="tablist">
+    <button role="tab" data-tab="learn">Learn</button>
     <button role="tab" data-tab="hierarchy">Hierarchy</button>
     <button role="tab" data-tab="automata">Automata</button>
     <button role="tab" data-tab="grammars">Grammars</button>
     <button role="tab" data-tab="regex">Regex</button>
   </nav>
   <span class="spacer"></span>
+  <a class="about-btn ref-top" href="../reference/" target="_blank" rel="noopener" title="Reference for the script language and syntax">Reference</a>
   <button class="about-btn" data-about>About</button>
 </header>
 
 <main>
+<!-- ======================= Learn ======================= -->
+<section class="tab" id="tab-learn" hidden>
+  <div class="learn-wrap" id="learn"></div>
+</section>
+
+<!-- The current lesson sits above whichever editor it uses. -->
+<div class="lesson-card" id="lessonCard" hidden></div>
+
 <!-- ======================= Hierarchy ======================= -->
 <section class="tab" id="tab-hierarchy" hidden>
   <div class="hier-wrap">
@@ -50,6 +60,7 @@
     <span class="sep"></span>
     <span class="kind-badge" id="mBadge"></span>
   </div>
+  <div class="setup-about" id="mAbout"></div>
   <div class="work">
     <div class="canvas-col">
       <div class="tools" id="mTools">
@@ -93,11 +104,11 @@
           <ul class="batch" id="mBatchOut"></ul>
         </details>
       </details>
-      <details class="panel" open>
-        <summary>Script <span class="dim">(postfix)</span></summary>
+      <details class="panel" id="mScriptPanel">
+        <summary>Script <span class="dim">(postfix, stays in sync with the diagram)</span></summary>
         <textarea id="mScript" rows="14" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
         <div class="script-msg" id="mScriptMsg"></div>
-        <details class="sub words"><summary>Words</summary><div id="mWords"></div></details>
+        <a class="ref-link" href="../reference/#automata" target="_blank" rel="noopener">Script reference →</a>
       </details>
       <details class="panel" id="mDetPanel">
         <summary>Deterministic?</summary>
@@ -116,11 +127,12 @@
     <span class="sep"></span>
     <span class="kind-badge" id="gBadge"></span>
   </div>
+  <div class="setup-about" id="gAbout"></div>
   <div class="work">
     <div class="canvas-col">
       <div class="panel open-panel">
         <div class="rule-head">
-          <span class="dim">Rules · drag symbols from the palette into a rule, drag them around, or drop them on the bin</span>
+          <b>Rules</b>
           <span class="spacer"></span>
           <button class="btn sm" id="gUndo" title="Undo (Ctrl+Z)">↶</button>
           <button class="btn sm" id="gRedo" title="Redo">↷</button>
@@ -157,16 +169,16 @@
         <div id="gFound"></div>
         <div class="bridge" id="gBridge"></div>
       </details>
-      <details class="panel" open>
+      <details class="panel">
         <summary>Language sample</summary>
         <div class="sim-in"><label class="dim">Words up to length <input type="number" id="gLen" min="0" max="14" value="6"></label><button class="btn sm" id="gEnum">List</button></div>
         <div id="gWordsOut"></div>
       </details>
-      <details class="panel" open>
-        <summary>Script <span class="dim">(postfix)</span></summary>
+      <details class="panel" id="gScriptPanel">
+        <summary>Script <span class="dim">(postfix, stays in sync with the rules)</span></summary>
         <textarea id="gScript" rows="11" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
         <div class="script-msg" id="gScriptMsg"></div>
-        <details class="sub words"><summary>Words</summary><div id="gWords"></div></details>
+        <a class="ref-link" href="../reference/#grammars" target="_blank" rel="noopener">Script reference →</a>
       </details>
     </div>
   </div>
@@ -205,7 +217,9 @@
 <script src="machines.js"></script>
 <script src="grammars.js"></script>
 <script src="examples.js"></script>
+<script src="lessons.js"></script>
 <script src="ui.js"></script>
+<script src="learn.js"></script>
 <script src="../shared/shell.js"></script>
 </body>
 </html>

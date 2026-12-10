@@ -17,14 +17,16 @@
   <a class="brand" href="../" title="All explorations"><img src="../icon.svg" alt=""><span class="brand-text">CS Explorations</span></a>
   <span class="crumb">/ Lambda cube</span>
   <span class="spacer"></span>
+  <a class="about-btn ref-top" href="../reference/#lambda" target="_blank" rel="noopener" title="Term syntax and script reference">Reference</a>
   <button class="about-btn" data-about>About</button>
 </header>
 <nav class="lessons" id="lessons" aria-label="Steps"></nav>
 <main class="lam-main">
   <section class="col-left">
     <div class="panel lesson" id="lessonText"></div>
+    <div class="panel exercise" id="exercise" hidden></div>
     <div class="panel cube-panel">
-      <svg id="cube" viewBox="0 0 430 300" aria-label="The lambda cube"></svg>
+      <svg id="cube" viewBox="0 0 430 275" aria-label="The lambda cube"></svg>
       <div class="axes" id="axes"></div>
       <div class="corner-note" id="cornerNote"></div>
     </div>
@@ -44,16 +46,16 @@
       </div>
       <div class="view" id="view-text">
         <textarea id="termText" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
-        <div class="syntax dim">Syntax: <code>\x:A. b</code> or <code>λx:A. b</code> · <code>Πx:A. B</code> or <code>forall x:A. B</code> · <code>A -> B</code> · <code>f a</code> · <code>*</code> · <code>[]</code> for □ · <code>?</code> hole</div>
+        <div class="syntax dim"><code>\x:A. b</code> · <code>Πx:A. B</code> · <code>A -> B</code> · <code>f a</code> · <code>*</code> · <a href="../reference/#lambda-syntax" target="_blank" rel="noopener">full syntax</a></div>
       </div>
       <div class="view" id="view-blocks" hidden>
         <div class="bpalette" id="bPalette"></div>
         <div class="blocks" id="blocks"></div>
-        <div class="bfoot"><span class="dim" id="bHint">Drag a block from the palette onto any part of the term, drag parts around, or onto the bin. Tap a part to select it, then tap a palette block.</span><span class="spacer"></span><span class="bin" id="bBin">🗑 bin</span></div>
+        <div class="bfoot"><span class="dim" id="bHint">Drag blocks onto ? holes or any part of the term. Tap a part, then a block, to replace it.</span><span class="spacer"></span><span class="bin" id="bBin">🗑</span></div>
       </div>
       <div class="view" id="view-postfix" hidden>
         <textarea id="postfix" rows="10" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
-        <details class="sub words"><summary>Words</summary><div id="pfWords"></div></details>
+        <a class="ref-link" href="../reference/#lambda-postfix" target="_blank" rel="noopener">Postfix reference →</a>
       </div>
       <div class="parse-msg" id="parseMsg"></div>
       <div class="expect-row"><label class="dim" for="expect">Expected type (optional)</label><input type="text" id="expect" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="e.g. Eq Nat zero zero"></div>

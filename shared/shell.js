@@ -6,7 +6,7 @@
 // and optionally <body data-about-title="..." data-about-text="...">.
 (() => {
 'use strict';
-const APP_BUILD = '1.0 (2026.12.10)';
+const APP_BUILD = '1.1 (2026.12.10)';
 const REPO = 'sonusario/computer_science_explorations';
 const CACHE_PREFIX = 'computer_science_explorations-';
 const SELF = document.currentScript ? document.currentScript.src : location.href;
