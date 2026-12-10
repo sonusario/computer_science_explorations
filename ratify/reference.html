@@ -64,6 +64,11 @@
   <a href="#codegen">Generated code</a>
   <a href="#engines">Engines</a>
   <a href="#exercises">Exercises and worker</a>
+  <a href="#native">Native compiler</a>
+  <a class="sub" href="#native-values">Values and memory</a>
+  <a class="sub" href="#native-code">Generated code</a>
+  <a class="sub" href="#native-runtime">Runtime</a>
+  <a class="sub" href="#native-api">API</a>
   <a href="#extend">Adding a step</a>
   <b>Terms</b>
   <a href="#glossary">Glossary</a>
@@ -180,6 +185,7 @@ name       ::= a word that is not @ /@ $ -&gt;</code></pre>
 <table class="tbl">
 <tr><td><code>index.html</code></td><td>the course page</td></tr>
 <tr><td><code>core.js</code></td><td>reference interpreter and compiler (global <code>Ratify</code>; also loads in Node with <code>require</code>)</td></tr>
+<tr><td><code>native.js</code></td><td>Ratify → WebAssembly compiler, assembler and runtime (global <code>RatifyNative</code>; also loads in Node)</td></tr>
 <tr><td><code>lessons.js</code></td><td>step text, examples and which explorer and exercise each step uses (global <code>RatifyLessons</code>)</td></tr>
 <tr><td><code>exercises.js</code></td><td>exercise starters, solutions, test cases and the checker (global <code>RatifyExercises</code>)</td></tr>
 <tr><td><code>worker.js</code></td><td>runs learner code in a Web Worker: exercise tests and the “Your interpreter” REPL</td></tr>
@@ -249,13 +255,58 @@ Env         = { defs, tick(frame), define(value), call(value, stack) → Expr[] 
 <tr><td><code>bytecode</code></td><td><code>compileCode</code> + <code>runVM</code>, definitions interpreted</td></tr>
 <tr><td><code>compiled</code></td><td>bytecode, definitions compiled to JavaScript when <code>$</code> runs</td></tr>
 <tr><td><code>optimized</code></td><td>compiled, with constant-list folding (also applied to outputs compiled at run time)</td></tr>
+<tr><td><code>native</code></td><td>Part 3: <code>compileNative</code> + <code>runNative</code> (bench only; runs in the worker)</td></tr>
 </table>
 <p>All four give identical stacks; the bench checks this on every run.</p>
 
 <h2 id="exercises">Exercises and worker</h2>
 <p>Each entry of <code>RatifyExercises.EX</code> has <code>fn</code> (the function name), <code>sig</code>, <code>starter</code>, <code>solution</code>, <code>cases()</code> (test inputs), and either <code>ref</code> (the reference to compare against) or <code>run(fn, case)</code> (a custom harness; <code>fn</code> is <code>null</code> for the reference). <code>norm</code> optionally normalises results before comparing. A case passes when both give the same JSON, or both throw.</p>
 <p>Learner code is a function declaration, run with <code>RatifyError, equal, show, tokenize, read, parseDefinition, applyDefinition</code> in scope (minus the function being written). <code>check(id, code)</code> returns <code>{ compileError? , results: [{ label, pass, want, got }] }</code>.</p>
-<p><code>worker.js</code> answers <code>{ type: 'check', id, code }</code> and <code>{ type: 'repl', parts, src }</code>; the page stops it after a few seconds. Code and progress are saved in <code>localStorage</code> under keys starting <code>ratify-</code> (<code>code-&lt;fn&gt;</code>, <code>pass-&lt;fn&gt;</code>, explorer inputs, last step).</p>
+<p><code>worker.js</code> answers <code>{ type: 'check', id, code }</code>, <code>{ type: 'repl', parts, src }</code>, <code>{ type: 'native', src }</code> and <code>{ type: 'bench', src, engines }</code>; the page stops it after a few seconds. Code and progress are saved in <code>localStorage</code> under keys starting <code>ratify-</code> (<code>code-&lt;fn&gt;</code>, <code>pass-&lt;fn&gt;</code>, explorer inputs, last step).</p>
+
+<h2 id="native">Native compiler (<code>native.js</code>)</h2>
+<p>Part 3 compiles a whole program to a WebAssembly module, writing the bytes itself; no VM of the course's runs the result. It handles <b>static Ratify</b>: every live <code>$</code> must come right after a literal definition list at the top level, and that list must not contain <code>/@</code> directly (it would run code before the definition). Anything else is refused at compile time, and a <code>$</code> met at run time inside data stops with an error. On the fuzz corpus it matched the interpreter on every accepted program.</p>
+
+<h3 id="native-values">Values and memory</h3>
+<table class="tbl">
+<tr><th>value</th><th>32-bit encoding</th></tr>
+<tr><td>word</td><td><code>id × 2 + 1</code> (odd). Ids are fixed at compile time: 0 <code>@</code>, 1 <code>/@</code>, 2 <code>$</code>, 3 <code>-&gt;</code>, then every other word in order of appearance.</td></tr>
+<tr><td>list</td><td>address of <code>[length, item₁, …, itemₙ]</code>, 4-byte slots (even)</td></tr>
+</table>
+<table class="tbl">
+<tr><th>region (byte addresses)</th><th>contents</th></tr>
+<tr><td>16 …</td><td>dispatch table: for word id <i>w</i> and depth <i>d</i>, slot <code>16 + (2w + d) × 4</code> holds a function-table index (0 = not defined)</td></tr>
+<tr><td>STACK … STACK + 256 KiB</td><td>the Ratify value stack; globals <code>$sp</code> (next free slot) and <code>$fp</code> (start of the list being built)</td></tr>
+<tr><td>DATA …</td><td>data segment: the empty list and every constant list, placed by the compiler</td></tr>
+<tr><td>HEAP …</td><td>lists built at run time; <code>$hp</code> bumps forward, grows memory 16 pages at a time, never frees</td></tr>
+</table>
+
+<h3 id="native-code">Generated code</h3>
+<ul>
+<li><b>Items</b> (<code>emitItems(f, items, depth, holes)</code>): a word pushes its value; a list with no parameters that is inert one level down is pushed as a constant address; any other list saves <code>$fp</code>, emits its items at depth + 1 and calls <code>$close</code>; a live <code>@</code>/<code>/@</code> calls <code>$call_value(depth)</code>; a live <code>-&gt;</code> calls <code>$fail(2)</code>; a live <code>$</code> in an output is refused.</li>
+<li><b>Definitions</b>: two functions, <code>$name@0</code> and <code>$name@1</code>, of type <code>[] → []</code>, in the function table. Each pops <i>n</i> = min(parameters, items in the frame) inputs into locals. If <i>n</i> equals the parameter count, the clauses run as tests (<code>compileMatchOps</code>) followed by their outputs; otherwise the first clause without conditions runs, with each parameter pushed only if its input exists. A parameter output at depth 0 goes through <code>$settle0</code>, which re-reads a list input at depth 1 as the interpreter does.</li>
+<li><b>Top level</b>: <code>$main(fuel)</code>. <code>(definition) $</code> becomes two <code>i32.store</code>s into the dispatch table at that point in the program.</li>
+<li><b>Module</b>: imports <code>env.fail(code)</code>; exports <code>memory</code>, <code>main</code>, <code>sp</code>, <code>hp</code>. Sections: type, import, function, table, memory, global, export, element, code, data.</li>
+</ul>
+
+<h3 id="native-runtime">Runtime</h3>
+<table class="tbl">
+<tr><td><code>$push</code>, <code>$pop</code></td><td>the value stack (overflow → error 5)</td></tr>
+<tr><td><code>$alloc</code></td><td>bump allocation, growing memory as needed (failure → error 4)</td></tr>
+<tr><td><code>$mklist</code>, <code>$close</code></td><td>turn the current frame into a heap list; restore the outer frame and push it</td></tr>
+<tr><td><code>$equal</code></td><td>structural equality (identical values, then both lists of equal length, item by item)</td></tr>
+<tr><td><code>$call_value</code></td><td>pop and call: a list spills via <code>$eval_items</code>; a defined word goes through <code>call_indirect</code>; an undefined word is pushed back. Uses one unit of fuel (out of fuel → error 1).</td></tr>
+<tr><td><code>$eval_items</code></td><td>evaluate a list known only at run time, at depth 0 or 1 (a live <code>$</code> → error 3)</td></tr>
+<tr><td><code>$has_fwd</code>, <code>$reeval1</code>, <code>$settle0</code></td><td>re-reading a list at depth 1, skipped when it holds no <code>/@</code></td></tr>
+</table>
+
+<h3 id="native-api">API</h3>
+<div class="api"><code>leb128(n, signed) → number[]</code><p>Unsigned or signed LEB128 bytes.</p></div>
+<div class="api"><code>encodeValue(expr, heap) → i32</code> · <code>decodeValue(v, load, symbols) → Expr</code><p>The value representation, with <code>heap = { intern(word), alloc(slots), store(addr, i32) }</code>.</p></div>
+<div class="api"><code>compileMatchOps(matches, params, sym) → string[]</code><p>A clause's conditions as instructions leaving 1 or 0 (inputs in locals 0…k−1).</p></div>
+<div class="api"><code>compileNative(src) → { bytes, wat, functions, symbols, sections, layout, stats }</code><p>Throws <code>RatifyError</code> for programs outside static Ratify. <code>functions[]</code>: <code>{ name, runtime, note, wat, size }</code>.</p></div>
+<div class="api"><code>runNative(compiled, { fuel?, module?, keepMemory? }) → { ok, error, stack, instantiateMs, runMs, heapBytes, raw }</code><p>Instantiates synchronously (in a worker or Node: browsers limit synchronous compiles on the page) and decodes the final stack.</p></div>
+<div class="api"><code>hexDump(bytes, sections)</code><p>16-byte rows with each byte's section, for the byte view.</p></div>
 
 <h2 id="extend">Adding a step</h2>
 <ol>
@@ -281,6 +332,14 @@ Env         = { defs, tick(frame), define(value), call(value, stack) → Expr[] 
 <tr><td>constant folding</td><td>doing at compile time work whose result is already known</td></tr>
 <tr><td>JIT</td><td>just-in-time compilation: compiling while the program runs</td></tr>
 <tr><td>differential testing</td><td>checking two implementations by comparing their outputs on many inputs</td></tr>
+<tr><td>WebAssembly</td><td>a portable binary instruction set that browsers compile to machine code</td></tr>
+<tr><td>LEB128</td><td>variable-length integer encoding, 7 bits per byte</td></tr>
+<tr><td>linear memory</td><td>a WebAssembly module's single flat array of bytes</td></tr>
+<tr><td>tagged value</td><td>a number whose spare bits say what kind of value it is</td></tr>
+<tr><td>bump allocator</td><td>allocation by moving a pointer forward; nothing is freed</td></tr>
+<tr><td>runtime system</td><td>support code every compiled program includes</td></tr>
+<tr><td>specialisation</td><td>compiling separate versions of code for cases known in advance</td></tr>
+<tr><td>fuel</td><td>a budget of work that stops runaway programs</td></tr>
 <tr><td>self-hosting</td><td>a language whose own implementation is written in it</td></tr>
 </table>
 </main>

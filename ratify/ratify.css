@@ -154,3 +154,15 @@ details.gen { margin-bottom: 6px; }
   .lesson .body { font-size: 14.5px; }
   .work { padding: 12px 12px 30px; }
 }
+
+/* Part 3: module bytes and memory */
+pre.hex { font-size: 12px; line-height: 1.55; max-height: 320px; }
+.sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; vertical-align: middle; background: currentColor; }
+.s-header { color: #a3adc0; } .s-type { color: #c49bff; } .s-import { color: #ff9d6b; } .s-function { color: #ffd36b; }
+.s-table { color: #ff8f8f; } .s-memory { color: #6ee7a0; } .s-global { color: #7cc4ff; } .s-export { color: #f0a6ff; }
+.s-element { color: #ffb86b; } .s-code { color: #e6eaf2; } .s-data { color: #8be9fd; }
+.tbl td.left, .tbl.num td.left { text-align: left; }
+.tbl.mem td { font-variant-numeric: tabular-nums; font-size: 12.5px; padding: 3px 8px; }
+.tbl.secs td:first-child { white-space: nowrap; }
+details.gen.sub { margin-left: 12px; }
+.tbl.secs th:last-child { text-align: left; }
