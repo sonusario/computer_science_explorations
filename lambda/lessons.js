@@ -126,7 +126,8 @@ head : Πn:Nat. Vec (succ n) -> Nat`,
     text: [
       'Propositions as types, proofs as terms. With polymorphism a proposition variable is just a type variable: <code>λA:*. λx:A. x</code> proves <code>A → A</code>; modus ponens is function application.',
       'Logical connectives are encodings: falsehood <code>False := ΠA:*. A</code> (a proof of it would prove anything, hence <i>ex falso</i>). With dependent types we can quantify over predicates <code>P : Nat → *</code>: the last term proves “if P holds for every n, it holds for zero”.',
-      'Check the corner badge under the cube: each term reports the smallest corner it needs.'
+      'Check the corner badge under the cube: each term reports the smallest corner it needs.',
+      'For the propositional core of this idea, with proof trees, programs and arrows of a category side by side, see <a href="../curry-howard/">Curry–Howard–Lambek</a>.'
     ],
     context: BASE + `
 False := ΠA:*. A`,

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Reference · CS Explorations</title>
-<meta name="description" content="Reference for the postfix scripting language, automaton and grammar scripts, lambda term syntax, and the source code of Computer Science Explorations.">
+<meta name="description" content="Reference for the postfix scripting language, automaton and grammar scripts, lambda term syntax, proofs, programs and arrows, and the source code of Computer Science Explorations.">
 <meta name="theme-color" content="#0f1218">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <link rel="manifest" href="../manifest.webmanifest">
@@ -60,6 +60,10 @@
   <a class="sub" href="#gates-ternary">Ternary words</a>
   <a href="#ratify">Ratify</a>
   <a href="#complexity">Complexity programs</a>
+  <a href="#chl">Curry–Howard–Lambek</a>
+  <a class="sub" href="#chl-terms">Types and terms</a>
+  <a class="sub" href="#chl-arrows">Arrows</a>
+  <a class="sub" href="#chl-script">Script words</a>
   <a href="#source">Source code</a>
 </nav>
 <article>
@@ -231,6 +235,36 @@ a b WEBB  dup WEBB  dup WEBB     \ the circuit: MAX</code></pre>
 input n bsearch</code></pre>
 <div id="complexityWords"></div>
 
+<h2 id="chl">Curry–Howard–Lambek</h2>
+<p>The Curry–Howard–Lambek exploration shows one typed term as a natural deduction proof, a program of the typed λ-calculus, and an arrow of a (bi)cartesian closed category. The full reference (the translation rule by rule, the equations, the proof search, and the code) is in <a href="https://github.com/sonusario/computer_science_explorations/blob/main/docs/curry-howard.md">docs/curry-howard.md</a>.</p>
+<table>
+  <tr><th>Logic</th><th>Program</th><th>Category</th></tr>
+  <tr><td>A → B</td><td>function type, <code>λx:A. t</code>, <code>f a</code></td><td>A ⇒ B, Λ(f), ev</td></tr>
+  <tr><td>A ∧ B</td><td>A × B, <code>(a, b)</code>, <code>fst</code>, <code>snd</code></td><td>product, ⟨f, g⟩, π₁, π₂</td></tr>
+  <tr><td>A ∨ B</td><td>A + B, <code>inl</code>, <code>inr</code>, <code>case</code></td><td>coproduct, ι₁, ι₂, [f, g]</td></tr>
+  <tr><td>⊤ / ⊥</td><td>1, <code>()</code> / 0, <code>absurd</code></td><td>terminal 1, ! / initial 0, ¡</td></tr>
+</table>
+<h3 id="chl-terms">Types and terms</h3>
+<pre><code>type ::= type -> type | type \/ type | type /\ type | ~type | True | False | A | ( type )
+         (also → ⇒ =>, ∨ +, ∧ &amp; * ×, ¬, ⊤ 1, ⊥ 0; ~ binds tightest, then /\, \/, ->)
+term ::= \x:A. term                         λ; the :A may be left out where it is known
+       | case term of inl x => term | inr y => term
+       | fst a | snd a | inl a | inr a | absurd a | a a …
+atom ::= x | ? | () | ( term ) | ( term , term ) | ( term : type )</code></pre>
+<p>A goal is a sequent: <code>x : A, y : B |- C</code> (or <code>⊢</code>). <code>(t : A)</code> is needed only for a hole, <code>inl</code>, <code>inr</code>, <code>case</code> or <code>absurd</code> standing where a type must be inferred: as a function, under <code>fst</code>/<code>snd</code>, or split by <code>case</code>.</p>
+<h3 id="chl-arrows">Arrows</h3>
+<pre><code>arrow ::= atom ∘ atom ∘ …                 (also . or o)
+atom  ::= id | π₁ | π₂ | ! | ev | ι₁ | ι₂ | ¡ | dist | ?
+        | ⟨arrow, arrow⟩ | [arrow, arrow] | Λ(arrow) | ( arrow )
+ASCII:  pi1 pi2 bang eval in1 in2 absurd  &lt;f, g&gt;  curry(f)</code></pre>
+<p>Objects are worked out by unification. An arrow for a goal Γ ⊢ B must have type ⟦Γ⟧ → B, where the context is the product of its hypotheses (1 if there are none); for a closed goal X → Y the arrow X → Y is also accepted.</p>
+<h3 id="chl-script">Script words</h3>
+<p>The Script tab writes the whole workspace: hypotheses, the goal, then exactly one term.</p>
+<pre><code>f A B -> hyp      \ f : A → B
+a A hyp           \ a : A
+B goal
+f a @             \ the proof: f a</code></pre>
+<div id="chlWords"></div>
 <h2 id="source">Source code</h2>
 <p>Plain HTML, CSS and JavaScript with no build step and no dependencies. Each file starts with a comment describing it.</p>
 <table>
@@ -249,6 +283,8 @@ input n bsearch</code></pre>
   <tr><td><code>gates/lessons.js</code>, <code>ui.js</code></td><td>The fourteen steps (setup script, build/find/quiz goals) and gate library; the page: trap list, circuit board, truth-table editor, script tab. Full API: <code>docs/gates.md</code>.</td></tr>
   <tr><td><code>complexity/machine.js</code></td><td><code>CountingVM</code> (extends <code>Postfix.VM</code> to charge steps and track peak memory, call depth and variables), <code>VOCAB</code>, <code>measure</code> (runs n = 1, 2, 4, …), <code>classify</code> (names the growth), and the blocks: <code>blocksToScript</code>, <code>scriptToBlocks</code>, <code>tidyBlocks</code>. Global: <code>Complexity</code>.</td></tr>
   <tr><td><code>complexity/lessons.js</code>, <code>ui.js</code></td><td>The fifteen steps (quiz, build, find and witness goals) and example programs; the page: block editor (drag and drop), script tab, results chart and table. Full API: <code>docs/complexity.md</code>.</td></tr>
+  <tr><td><code>curry-howard/chl.js</code></td><td>Types, the term language (<code>parseTerm</code>, the bidirectional checker <code>elaborate</code>, <code>toRaw</code>, <code>showTerm</code>), the rules as hole fillers (<code>applyRule</code>, <code>useHyp</code>), reduction (<code>step</code>, <code>normalize</code> with commuting conversions), proof search (<code>search</code>, a decision procedure for intuitionistic propositional logic), arrows (<code>toArrow</code>, <code>simplify</code> with <code>LAWS</code>, <code>parseArrow</code>, <code>typeArrow</code>, <code>arrowToTerm</code>) and the script (<code>VOCAB</code>, <code>toScript</code>, <code>fromScript</code>). Global: <code>CHL</code>. Full API: <code>docs/curry-howard.md</code>.</td></tr>
+  <tr><td><code>curry-howard/lessons.js</code>, <code>ui.js</code></td><td>The fourteen steps (quiz, prove, distinct, arrow and normal goals) and the page: proof tree with drag-and-drop rules, goal bar, program views, arrow view and input, linked highlighting.</td></tr>
   <tr><td><code>lambda/lessons.js</code>, <code>ui.js</code></td><td>The eight steps (corner, context, sample terms, exercise) and the page: cube, editors (text, blocks, postfix), results, reduction steps, derivation tree.</td></tr>
 </table>
 <p>To add an exploration: create a folder with an <code>index.html</code> that loads <code>../shared/shell.css</code> and <code>../shared/shell.js</code>, give it an About button (<code>data-about</code>), add a card to the landing page, and list its files in <code>sw.js</code>. To add words to a script language, add entries to that editor’s <code>VOCAB</code> with <code>Postfix.word(signature, description, fn)</code>; they appear on this page automatically.</p>
@@ -261,6 +297,7 @@ input n bsearch</code></pre>
 <script src="../gates/logic.js"></script>
 <script src="../gates/script.js"></script>
 <script src="../complexity/machine.js"></script>
+<script src="../curry-howard/chl.js"></script>
 <script>
 (() => {
   const table = (vocab, skip) => {
@@ -273,6 +310,7 @@ input n bsearch</code></pre>
   document.getElementById('automataWords').innerHTML = table(CH.machines.VOCAB, ['ε']);
   document.getElementById('grammarWords').innerHTML = table(CH.grammars.VOCAB, ['ε']);
   document.getElementById('lambdaWords').innerHTML = table(PTS.VOCAB, ['□']);
+  document.getElementById('chlWords').innerHTML = table(CHL.VOCAB);
   document.getElementById('complexityWords').innerHTML = table(Object.fromEntries(Complexity.wordsList().map(([n, sig, doc]) => [n, { sig, doc }])));
   for (const k of [2, 3]) document.getElementById('gatesWords' + k).innerHTML = table(Object.fromEntries(GateScript.wordsFor(k).map(([n, sig, doc]) => [n, { sig, doc }])));
 })();

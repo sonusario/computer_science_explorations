@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Computer Science Explorations</title>
-<meta name="description" content="Interactive explorations of computer science: build and run grammars and automata across the Chomsky hierarchy, climb the lambda cube with a live type checker, and build an interpreter and a compiler for Ratify.">
+<meta name="description" content="Interactive explorations of computer science: build and run grammars and automata across the Chomsky hierarchy, climb the lambda cube with a live type checker, see proofs as programs as arrows, and build an interpreter and a compiler for Ratify.">
 <meta name="theme-color" content="#0f1218">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -170,6 +170,35 @@
         <li>Big-O by hand, halving, searching and sorting, best and worst case</li>
         <li>Recursion depth, memoisation, exponential blow-up, amortised arrays</li>
         <li>Build with drag-and-drop loop blocks or write the postfix script</li>
+      </ul>
+    </div>
+  </a>
+  <a class="card" href="curry-howard/">
+    <svg viewBox="0 0 320 150" aria-hidden="true">
+      <g font-family="monospace" font-size="12" text-anchor="middle">
+        <text x="62" y="46" fill="#a3adc0">[A]ˣ</text>
+        <line x1="30" y1="56" x2="94" y2="56" stroke="#8796ad" stroke-width="1.4"/>
+        <text x="62" y="72" fill="#e6eaf2">A ∧ A</text>
+        <line x1="24" y1="82" x2="100" y2="82" stroke="#8796ad" stroke-width="1.4"/>
+        <text x="62" y="98" fill="#e6eaf2">A → A ∧ A</text>
+        <text x="112" y="86" fill="#ffb86b" font-size="10" text-anchor="start">→I</text>
+        <text x="216" y="44" fill="#7cc4ff">λx:A. (x, x)</text>
+        <text x="216" y="104" fill="#6ee7a0">⟨id, id⟩ : A → A × A</text>
+      </g>
+      <g fill="none" stroke="#3a4458" stroke-width="1.5">
+        <path d="M134 60 L166 48"/><path d="M134 84 L166 98"/><path d="M216 56 L216 88" stroke-dasharray="3 3"/>
+      </g>
+      <text x="300" y="138" fill="#a3adc0" font-family="monospace" font-size="11" text-anchor="end">proof = program = arrow</text>
+    </svg>
+    <div class="body">
+      <h2>Curry–Howard–Lambek</h2>
+      <p>Proofs are programs, and both are arrows in a cartesian closed category.</p>
+      <ul>
+        <li>Fourteen guided steps: predict, then prove, find, normalise or write the arrow</li>
+        <li>Build natural deduction proofs by dragging rules and hypotheses onto goals</li>
+        <li>Every proof shown live as a typed λ-term and as an arrow, linked part by part</li>
+        <li>Write a program or an arrow and get the proof back</li>
+        <li>A decision procedure marks goals that can no longer be proved</li>
       </ul>
     </div>
   </a>

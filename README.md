@@ -41,6 +41,9 @@ A guided course that builds an interpreter, then a compiler, then a WebAssembly 
 ### Time and space complexity (`complexity/`)
 Predict how a program's cost grows, then measure it. Programs (drag-and-drop loop blocks, or the postfix script with arrays, variables and recursion) run for n = 1, 2, 4, … 1024 on a counting machine: every step and every memory cell is counted exactly, and the growth is named (Θ(1) to Θ(n³), or exponential with its base) and charted. Fifteen guided steps, most opening with a prediction that hides the results until answered: counting steps, nested and triangle loops, constants, choosing c and n₀ for big-O, better ideas (Gauss's sum), halving and n log n, binary vs linear search, best/worst/average case on sorted, reversed and shuffled input, insertion vs merge sort and the n log n lower bound, measuring memory, recursion depth, naive Fibonacci's blow-up, memoisation and its O(1)-memory rewrite, and amortised growable arrays; then a playground with 18 examples. Full reference: [docs/complexity.md](docs/complexity.md).
 
+### Curry–Howard–Lambek (`curry-howard/`)
+Proofs are programs, and both are arrows in a cartesian closed category. One typed term is shown three ways at once: a natural deduction proof tree (built by dragging rules and hypotheses onto open goals), a typed λ-term (rendered, as text, or as a postfix script), and an arrow of a bicartesian closed category (simplified by the category's equations, with a box to write an arrow and get the proof back). Pointing at part of one view lights up the same part in the others. Fourteen guided steps: implication as functions, conjunction as pairs, disjunction as tagged choice, ⊥ and negation, why ¬¬A → A has no program, detours as β-reduction, Church numerals, then arrows, exponentials and currying, points 1 → A, and coproducts with `dist`. A decision procedure for intuitionistic logic marks each open goal as still provable or not. Full reference: [docs/curry-howard.md](docs/curry-howard.md).
+
 ## The postfix script
 
 The full reference (every word, the term syntax, the typing rules and a source code map) is at [`reference/`](reference/index.html).
@@ -75,6 +78,7 @@ chomsky/              the Chomsky hierarchy explorer (lessons.js + learn.js hold
 lambda/               the lambda cube
 gates/                universal and reversible logic gates (reference: docs/gates.md)
 ratify/               interpreters and compilers, with Ratify (see ratify/reference.html)
+curry-howard/          proofs, programs and arrows (reference: docs/curry-howard.md)
 reference/            script and syntax reference; word tables are generated from the live vocabularies
 sw.js                 offline cache (only touches caches named computer_science_explorations-*)
 ```
