@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Curry–Howard–Lambek · CS Explorations</title>
+<meta name="description" content="Proofs are programs are arrows: build a natural deduction proof and watch it become a typed lambda term and an arrow in a cartesian closed category, and back.">
+<meta name="theme-color" content="#0f1218">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="stylesheet" href="../shared/shell.css">
+<link rel="stylesheet" href="chl.css">
+</head>
+<body data-about-title="Curry–Howard–Lambek" data-about-text="Proofs, programs and arrows are one thing seen three ways. Build a proof by dragging rules, type a program, or write an arrow of a cartesian closed category, and the other two views follow. Your work is saved in this browser.">
+<header class="topbar">
+  <a class="brand" href="../" title="All explorations"><img src="../icon.svg" alt=""><span class="brand-text">CS Explorations</span></a>
+  <span class="crumb">/ Curry–Howard–Lambek</span>
+  <span class="spacer"></span>
+  <a class="ref-link" href="../reference/#chl">Reference</a>
+  <button class="about-btn" data-about>About</button>
+</header>
+<nav class="steps-nav" id="stepsNav" aria-label="Steps"></nav>
+<main class="c-main">
+  <section class="c-left">
+    <article class="c-card" id="stepCard"></article>
+  </section>
+  <section class="c-right" id="work">
+    <div class="c-card seq-card">
+      <div class="seq-row">
+        <span class="lbl">Goal</span>
+        <span class="seq" id="seq"></span>
+        <span class="spacer"></span>
+        <button class="btn sm ghost" id="goalBtn" title="Prove something else">Goal…</button>
+        <button class="btn sm ghost" id="undoBtn" title="Undo the last change">Undo</button>
+        <button class="btn sm ghost" id="clearBtn" title="Start this proof again">Clear</button>
+      </div>
+      <form class="goal-edit" id="goalEdit" hidden>
+        <input type="text" id="goalIn" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="New goal" placeholder="e.g.  p : A /\ B |- B    or    (A -> B) -> ~B -> ~A">
+        <button class="btn sm pri" type="submit">Set</button>
+        <button class="btn sm" type="button" id="goalCancel">Cancel</button>
+        <div class="dim small">Hypotheses before <code>|-</code> (or ⊢), separated by commas. <code>-&gt;</code> <code>/\</code> <code>\/</code> <code>~</code> <code>True</code> <code>False</code>, or the symbols. <span class="bad" id="goalErr"></span></div>
+      </form>
+    </div>
+    <div class="c-card" id="proofCard">
+      <div class="card-head"><h3>Proof</h3><span class="dim small">natural deduction</span><span class="spacer"></span>
+        <label class="switch"><input type="checkbox" id="seqMode"> show hypotheses</label></div>
+      <div class="proof-wrap" id="proofWrap"><div id="proof"></div></div>
+      <div class="goal-bar" id="goalBar"></div>
+    </div>
+    <div class="duo">
+      <div class="c-card" id="progCard">
+        <div class="card-head"><h3>Program</h3><span class="dim small">typed λ-calculus</span><span class="spacer"></span>
+          <span class="seg" role="tablist"><button class="segb" data-tab="term">Term</button><button class="segb" data-tab="text">Text</button><button class="segb" data-tab="script">Script</button></span></div>
+        <div class="veil" id="progVeil" hidden>Answer the prediction on the left to see this view.</div>
+        <div id="progBody">
+          <div class="pane" id="pane-term"><div class="term" id="term"></div><div class="norm" id="norm"></div></div>
+          <div class="pane" id="pane-text" hidden>
+            <textarea id="termText" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="The program as text"></textarea>
+            <div class="msg" id="textMsg"></div>
+            <div class="dim small"><code>\x:A. t</code> · <code>f a</code> · <code>(a, b)</code> · <code>fst p</code> · <code>inl a</code> · <code>case s of inl a =&gt; t | inr b =&gt; u</code> · <code>absurd z</code> · <code>()</code> · <code>?</code> · <a href="../reference/#chl-terms">syntax</a></div>
+          </div>
+          <div class="pane" id="pane-script" hidden>
+            <textarea id="script" rows="7" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Postfix script"></textarea>
+            <div class="msg" id="scriptMsg"></div>
+            <details class="ref"><summary>Words</summary><div id="words"></div></details>
+          </div>
+        </div>
+      </div>
+      <div class="c-card" id="arrowCard">
+        <div class="card-head"><h3>Arrow</h3><span class="dim small">cartesian closed category</span><span class="spacer"></span>
+          <label class="switch" title="Show the arrow exactly as built from the rules, before the equations simplify it"><input type="checkbox" id="rawArrow"> as built</label></div>
+        <div class="veil" id="arrowVeil" hidden>Answer the prediction on the left to see this view.</div>
+        <div id="arrowBody">
+          <div class="arrow-sig" id="arrowSig"></div>
+          <div class="arrow" id="arrow"></div>
+          <div id="arrowMore"></div>
+          <form class="arrow-in" id="arrowForm">
+            <input type="text" id="arrowIn" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Write an arrow" placeholder="Write an arrow, e.g. ⟨π₂, π₁⟩">
+            <button class="btn sm pri" type="submit">Use</button>
+          </form>
+          <div class="keys" id="arrowKeys"></div>
+          <div class="msg" id="arrowMsg"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="../shared/postfix.js"></script>
+<script src="chl.js"></script>
+<script src="lessons.js"></script>
+<script src="ui.js"></script>
+<script src="../shared/shell.js"></script>
+</body>
+</html>
