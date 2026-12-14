@@ -20,10 +20,11 @@
   <a class="ref-link" href="../reference/#complexity">Reference</a>
   <button class="about-btn" data-about>About</button>
 </header>
-<nav class="steps-nav" id="stepsNav" aria-label="Steps"></nav>
 <main class="c-main">
   <section class="c-left">
     <article class="c-card" id="stepCard"></article>
+    <details class="c-card steps-box" id="stepsBox"><summary>All steps</summary><nav class="steps-nav" id="stepsNav" aria-label="Steps"></nav></details>
+    <script>if (matchMedia('(min-width: 881px)').matches) document.getElementById('stepsBox').open = true;</script>
   </section>
   <section class="c-right">
     <div class="c-card work">

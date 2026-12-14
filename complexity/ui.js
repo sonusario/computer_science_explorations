@@ -145,7 +145,7 @@ function renderNav() {
       }, h('span', { class: 'snum', text: stepDone(s) ? '✓' : String(i) }), s.short);
     }))));
   const on = $('stepsNav').querySelector('.sbtn.on');
-  if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  if (on) { const n = $('stepsNav'); n.scrollTop = Math.max(0, on.offsetTop - n.offsetTop - n.clientHeight / 3); }
 }
 function renderStep() {
   const s = st.step;

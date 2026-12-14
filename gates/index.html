@@ -19,10 +19,11 @@
   <span class="spacer"></span>
   <button class="about-btn" data-about>About</button>
 </header>
-<nav class="steps-nav" id="stepsNav" aria-label="Steps"></nav>
 <main class="g-main">
   <section class="g-left">
     <article class="g-card" id="stepCard"></article>
+    <details class="g-card steps-box" id="stepsBox"><summary>All steps</summary><nav class="steps-nav" id="stepsNav" aria-label="Steps"></nav></details>
+    <script>if (matchMedia('(min-width: 881px)').matches) document.getElementById('stepsBox').open = true;</script>
     <section class="g-card" id="trapCard" aria-label="Traps"></section>
   </section>
   <section class="g-right">

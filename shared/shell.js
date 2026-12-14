@@ -6,7 +6,7 @@
 // and optionally <body data-about-title="..." data-about-text="...">.
 (() => {
 'use strict';
-const APP_BUILD = '1.6 (2026.12.11)';
+const APP_BUILD = '1.7 (2026.12.14)';
 const REPO = 'sonusario/computer_science_explorations';
 const CACHE_PREFIX = 'computer_science_explorations-';
 const SELF = document.currentScript ? document.currentScript.src : location.href;
@@ -93,8 +93,8 @@ function wireUpdateButtons() {
       if (!res.ok) throw new Error(res.status);
       const m = /APP_BUILD = ['"]([^'"]*)['"]/.exec(await res.text());
       const newer = !!(r && (r.installing || r.waiting)) || (m && m[1] !== APP_BUILD);
-      if (newer) { say(`Build ${m ? m[1] : ''} is ready. Reload to start using it.`); offer(true); }
-      else { say(`Up to date · build ${APP_BUILD}.`); offer(false); }
+      if (newer) { say(`Version ${m ? m[1] : ''} is ready. Reload to start using it.`); offer(true); }
+      else { say(`Up to date · version ${APP_BUILD}.`); offer(false); }
     } catch (e) { say("Couldn't reach the site. Try again when online."); }
     check.disabled = false;
   });
