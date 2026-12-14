@@ -7,7 +7,7 @@
 /* three columns: steps | lesson | workbench */
 .rt { display: grid; grid-template-columns: 210px minmax(0, 1fr) minmax(0, 1.05fr); min-height: calc(100vh - 46px); }
 .steps { border-right: 1px solid var(--line); padding: 14px 8px 30px; position: sticky; top: 46px; align-self: start; max-height: calc(100vh - 46px); overflow-y: auto; }
-.steps .part-h { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); margin: 14px 8px 4px; }
+.steps .part-h { font-size: 13px; color: var(--dim); margin: 14px 8px 4px; }
 .steps .part-h:first-child { margin-top: 0; }
 .step { display: flex; gap: 8px; align-items: baseline; padding: 5px 8px; border-radius: 7px; color: var(--mute); text-decoration: none; font-size: 13.5px; }
 .step:hover { background: var(--panel); color: var(--text); }
@@ -19,7 +19,7 @@
 .steps-toggle { display: none; }
 
 .lesson { padding: 22px 28px 40px; max-width: 720px; }
-.lesson .kicker { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--acc); }
+.lesson .kicker { font-size: 13px; color: var(--dim); margin: -6px 0 10px; }
 .lesson h1 { font-size: 23px; margin: 4px 0 12px; }
 .lesson .body { font-size: 15px; line-height: 1.6; }
 .lesson .body p { margin: 0 0 12px; }
@@ -56,7 +56,7 @@ textarea.codeedit { font-size: 12.5px; tab-size: 2; white-space: pre; overflow-x
 .hint, .small { font-size: 12.5px; color: var(--mute); }
 .lab2 { font-size: 12px; color: var(--mute); margin-bottom: -6px; }
 .sec { display: flex; flex-direction: column; gap: 6px; }
-.sec-h { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+.sec-h { font-size: 13px; color: var(--dim); }
 .status { font-size: 13px; color: var(--mute); }
 .status.ok { color: var(--ok); } .status.bad { color: var(--bad); }
 .legend { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 12px; }
@@ -90,7 +90,7 @@ input[type=range] { flex: 1; min-width: 100px; accent-color: var(--acc); }
 .trace { display: flex; flex-direction: column; gap: 8px; }
 .frame { border: 1px solid var(--line); border-radius: 9px; padding: 8px; display: flex; flex-direction: column; gap: 6px; opacity: .65; }
 .frame.top { opacity: 1; border-color: var(--line2); background: var(--panel); }
-.frame-h { font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: .08em; }
+.frame-h { font-size: 13px; color: var(--dim); }
 .row { display: flex; gap: 8px; align-items: flex-start; }
 .lab { font-size: 11.5px; color: var(--dim); width: 64px; flex: none; padding-top: 2px; }
 

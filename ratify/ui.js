@@ -619,8 +619,8 @@ function show(i, focusTop) {
   const s = STEPS[current];
   document.title = `${s.title} · Ratify · CS Explorations`;
   lesson.replaceChildren(
-    h('div', { class: 'kicker', text: PART_NAMES[s.part] ? `${PART_NAMES[s.part]} · step ${current}` : `Step ${current}` }),
     h('h1', { text: s.title }),
+    h('div', { class: 'kicker', text: PART_NAMES[s.part] ? `${PART_NAMES[s.part]}, step ${current}` : `Step ${current}` }),
     h('div', { class: 'body', html: s.body }),
     h('div', { class: 'pager' },
       current > 0 ? h('a', { class: 'btn', href: '#' + STEPS[current - 1].id, text: '← ' + STEPS[current - 1].title }) : h('span'),
