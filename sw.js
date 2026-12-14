@@ -4,7 +4,7 @@
 // Every app on sonusario.github.io shares one Cache Storage, so this worker
 // only ever touches caches whose names start with its own prefix.
 const PREFIX = 'computer_science_explorations-';
-const CACHE = PREFIX + 'v7';
+const CACHE = PREFIX + 'v8';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png',
   'shared/shell.css', 'shared/shell.js', 'shared/postfix.js',
