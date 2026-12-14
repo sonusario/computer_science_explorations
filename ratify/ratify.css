@@ -5,8 +5,8 @@
 .toplink:hover { color: var(--text); }
 
 /* three columns: steps | lesson | workbench */
-.rt { display: grid; grid-template-columns: 210px minmax(0, 1fr) minmax(0, 1.05fr); min-height: calc(100vh - 46px); }
-.steps { border-right: 1px solid var(--line); padding: 14px 8px 30px; position: sticky; top: 46px; align-self: start; max-height: calc(100vh - 46px); overflow-y: auto; }
+.rt { display: grid; grid-template-columns: 210px minmax(0, 1fr) minmax(0, 1.05fr); min-height: calc(100vh - 46px); min-height: calc(100dvh - 46px); }
+.steps { border-right: 1px solid var(--line); padding: 14px 8px 30px; position: sticky; top: 46px; align-self: start; max-height: calc(100vh - 46px); max-height: calc(100dvh - 46px); overflow-y: auto; }
 .steps .part-h { font-size: 13px; color: var(--dim); margin: 14px 8px 4px; }
 .steps .part-h:first-child { margin-top: 0; }
 .step { display: flex; gap: 8px; align-items: baseline; padding: 5px 8px; border-radius: 7px; color: var(--mute); text-decoration: none; font-size: 13.5px; }
@@ -43,7 +43,7 @@
 .okc { color: var(--ok); } .badc { color: var(--bad); }
 
 /* workbench */
-.work { border-left: 1px solid var(--line); background: #11151c; padding: 14px 16px 40px; position: sticky; top: 46px; align-self: start; max-height: calc(100vh - 46px); overflow-y: auto; }
+.work { border-left: 1px solid var(--line); background: #11151c; padding: 14px 16px 40px; position: sticky; top: 46px; align-self: start; max-height: calc(100vh - 46px); max-height: calc(100dvh - 46px); overflow-y: auto; }
 .work-tabs { display: flex; gap: 4px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
 .work-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--mute); padding: 6px 10px; font: inherit; cursor: pointer; }
 .work-tabs button.on { color: var(--text); border-bottom-color: var(--acc); }
