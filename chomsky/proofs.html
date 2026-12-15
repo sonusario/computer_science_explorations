@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Proving the Chomsky hierarchy · CS Explorations</title>
+<meta name="description" content="Step-by-step proofs that each level of the Chomsky hierarchy is strictly bigger than the one below it, starting from the basics of strings, sets and logic.">
+<meta name="theme-color" content="#0f1218">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="stylesheet" href="../shared/shell.css">
+<style>
+  .toplink { color: var(--mute); text-decoration: none; font-size: 13px; }
+  .toplink:hover { color: var(--text); }
+  .crumb { color: var(--mute); white-space: nowrap; }
+  .doc { display: grid; grid-template-columns: 230px minmax(0, 780px); gap: 0 36px; padding: 0 20px; }
+  .toc { position: sticky; top: 46px; align-self: start; padding: 22px 0; font-size: 13px; max-height: calc(100vh - 46px); max-height: calc(100dvh - 46px); overflow-y: auto; }
+  .toc a { display: block; color: var(--mute); text-decoration: none; padding: 3px 0; }
+  .toc a:hover { color: var(--text); }
+  .toc .sub { padding-left: 12px; font-size: 12.5px; }
+  .toc .grp { display: block; color: var(--text); font-weight: 600; margin: 14px 0 3px; }
+  .doc main { padding: 22px 0 80px; font-size: 15px; line-height: 1.65; }
+  .doc h1 { font-size: 26px; line-height: 1.25; margin: 0 0 8px; }
+  .doc h2 { font-size: 21px; margin: 44px 0 10px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .doc h3 { font-size: 16.5px; margin: 28px 0 8px; }
+  .doc p { margin: 0 0 12px; }
+  .doc ul, .doc ol { padding-left: 22px; margin: 0 0 12px; }
+  .doc li { margin: 0 0 4px; }
+  .lead { color: var(--mute); font-size: 16px; }
+  code, .s { font-family: var(--mono); font-size: .93em; color: #d8e2f0; }
+  .s { white-space: nowrap; }
+  .n { font-family: var(--mono); font-size: .93em; color: var(--acc2); }   /* names (nonterminals) */
+  .l3 { --lv: var(--l3); } .l2 { --lv: var(--l2); } .l1 { --lv: var(--l1); } .l0 { --lv: var(--l0); } .lx { --lv: var(--lx); }
+  h2.lvl::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--lv); margin-right: 10px; vertical-align: 2px; }
+  .claim { border-left: 3px solid var(--lv, var(--acc)); padding: 6px 0 6px 14px; margin: 16px 0; }
+  .claim > b:first-child { display: block; margin-bottom: 2px; }
+  .claim p:last-child { margin-bottom: 0; }
+  .formal { font-family: var(--mono); font-size: 13.5px; color: var(--mute); margin-top: 4px; }
+  .rules { font-family: var(--mono); font-size: 14px; background: #0c0f14; border-radius: 8px; padding: 10px 14px; margin: 8px 0 14px; line-height: 1.7; overflow-x: auto; white-space: pre; }
+  .pf { width: 100%; border-collapse: collapse; margin: 8px 0 16px; font-size: 14px; }
+  .pf th { text-align: left; font-weight: 600; color: var(--mute); font-size: 12.5px; padding: 4px 8px; border-bottom: 1px solid var(--line2); }
+  .pf td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .pf td:first-child { color: var(--dim); font-family: var(--mono); font-size: 12.5px; width: 2.2em; }
+  .pf td:last-child { color: var(--mute); width: 38%; }
+  .pf tr.end td { border-bottom: 0; color: var(--ok); }
+  .pf tr.end td:last-child { color: var(--mute); }
+  details.ans { margin: 10px 0 16px; }
+  details.ans > summary { cursor: pointer; color: var(--acc); font-size: 14px; }
+  details.ans > div { padding: 8px 0 2px 14px; border-left: 2px solid var(--line2); margin-top: 6px; }
+  .puzzle { margin: 14px 0; }
+  .puzzle > b:first-child { color: var(--acc2); }
+  .note { color: var(--mute); font-size: 14px; }
+  .grid-tbl { border-collapse: collapse; font-family: var(--mono); font-size: 13px; margin: 8px 0 14px; }
+  .grid-tbl th, .grid-tbl td { border: 1px solid var(--line); padding: 4px 9px; text-align: center; }
+  .grid-tbl th { color: var(--mute); font-weight: 500; }
+  .grid-tbl td.diag { background: #2a2118; color: var(--acc2); font-weight: 700; }
+  .grid-tbl td.flip { color: var(--ok); }
+  .sum { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 10px 0 16px; }
+  .sum th, .sum td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .sum th { color: var(--mute); font-weight: 600; border-bottom-color: var(--line2); }
+  .sum td:first-child { white-space: nowrap; }
+  .sum .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--lv); margin-right: 7px; }
+  .wide { overflow-x: auto; }
+  figure { margin: 14px 0 18px; }
+  figure svg { display: block; width: 100%; max-width: 620px; height: auto; }
+  figcaption { color: var(--dim); font-size: 13px; margin-top: 4px; }
+  sub, sup { font-size: .72em; }
+  @media (max-width: 820px) {
+    .doc { display: block; padding: 0 14px; }
+    .toc { position: static; max-height: none; padding-bottom: 0; columns: 2; column-gap: 18px; }
+    .toc .grp { break-after: avoid; }
+    .crumb .long, .brand-text { display: none; }
+    .pf td:last-child { width: 40%; }
+  }
+  @media (max-width: 480px) { .toc { columns: 1; } .doc main { font-size: 14.5px; } }
+</style>
+</head>
+<body data-about-title="Proving the Chomsky hierarchy" data-about-text="Step-by-step proofs that each level of the Chomsky hierarchy can describe strictly more than the level below, built from the basics of strings, sets and logic. Part of the Chomsky hierarchy exploration.">
+<header class="topbar">
+  <a class="brand" href="../" title="All explorations"><img src="../icon.svg" alt=""><span class="brand-text">CS Explorations</span></a>
+  <span class="crumb">/ <a href="./" class="toplink">Chomsky<span class="long"> hierarchy</span></a> / Proofs</span>
+  <span class="spacer"></span>
+  <a class="toplink" href="./">Explorer</a>
+  <button class="about-btn" data-about>About</button>
+</header>
+<div class="doc">
+<nav class="toc" aria-label="Contents">
+  <a href="#start">What we will prove</a>
+  <span class="grp">Part 0 · Tools</span>
+  <a class="sub" href="#strings">Strings and languages</a>
+  <a class="sub" href="#logic">Logic in five symbols</a>
+  <a class="sub" href="#moves">Four ways to prove things</a>
+  <span class="grp">Part 1 · Grammars</span>
+  <a class="sub" href="#grammars">Rules that write words</a>
+  <a class="sub" href="#types">Four shapes of rule</a>
+  <a class="sub" href="#plan">The plan</a>
+  <span class="grp">Part 2 · Type 3</span>
+  <a class="sub" href="#t3-discover">One name of memory</a>
+  <a class="sub" href="#t3-limit">aⁿbⁿ is out of reach</a>
+  <a class="sub" href="#t3-step">The step up to type 2</a>
+  <a class="sub" href="#t3-machine">The matching machine</a>
+  <span class="grp">Part 3 · Type 2</span>
+  <a class="sub" href="#t2-trees">Parse trees</a>
+  <a class="sub" href="#t2-pump">The pumping lemma</a>
+  <a class="sub" href="#t2-limit">aⁿbⁿcⁿ is out of reach</a>
+  <a class="sub" href="#t2-empty">Getting rid of empty rules</a>
+  <a class="sub" href="#t2-step">The step up to type 1</a>
+  <a class="sub" href="#t2-machine">The matching machine</a>
+  <span class="grp">Part 4 · Type 1</span>
+  <a class="sub" href="#t1-short">Forms never shrink</a>
+  <a class="sub" href="#t1-decide">Membership can always be settled</a>
+  <a class="sub" href="#t1-list">Listing every grammar</a>
+  <a class="sub" href="#t1-diag">The diagonal language D</a>
+  <span class="grp">Part 5 · Type 0</span>
+  <a class="sub" href="#t0-tm">Turing machines</a>
+  <a class="sub" href="#t0-sim">Grammars can run machines</a>
+  <a class="sub" href="#t0-step">The step up to type 0</a>
+  <a class="sub" href="#t0-beyond">A language no grammar makes</a>
+  <a class="sub" href="#t0-halt">Yes is findable, no is not</a>
+  <span class="grp">Part 6</span>
+  <a class="sub" href="#picture">The whole picture</a>
+  <a class="sub" href="#next">Where to go next</a>
+</nav>
+<main>
+
+<h1 id="start">Proving the Chomsky hierarchy, one step at a time</h1>
+<p class="lead">Four kinds of rule-sets for writing words. Each kind can describe every language the kind below it can, and at least one language it can’t. This page proves all of that from scratch, using nothing more than counting, sets and a handful of logic symbols.</p>
+<p>You need to know what a variable is, how to read an inequality like <span class="s">3 &lt; 5</span>, and what “if … then …” means. Everything else is built here. Each part starts with a <b>puzzle</b>. Try it before reading on: the puzzles are where you discover the next level yourself, and the proofs just write down why your attempts kept failing.</p>
+<p>Most proofs are written in <b>two columns</b>, as in geometry class: a numbered statement on the left, the reason it’s true on the right. A reason is always a definition, an earlier line, or an earlier result.</p>
+<p class="note">If you’d rather build the machines and grammars and watch them run, the <a href="./">Chomsky hierarchy explorer</a> has a guided path of lessons. The two go well side by side.</p>
+
+<!-- ============================== PART 0 ============================== -->
+<h2 id="strings">Part 0 · Strings and languages</h2>
+<p>An <b>alphabet</b> is a finite set of symbols. We’ll mostly use the letters <code>a</code>, <code>b</code>, <code>c</code>.</p>
+<p>A <b>string</b> (or <b>word</b>) is a finite row of symbols, like <code>abba</code>. The row with nothing in it is the <b>empty string</b>, written <b>ε</b> (the Greek letter epsilon). The <b>length</b> of a string <i>w</i>, written <span class="s">|w|</span>, is how many symbols it has: <span class="s">|abba| = 4</span> and <span class="s">|ε| = 0</span>.</p>
+<p>Writing two strings side by side glues them: if <span class="s">x = ab</span> and <span class="s">y = ba</span> then <span class="s">xy = abba</span>. Gluing anything to ε changes nothing: <span class="s">εx = x</span>. A small number up top means “repeat”: <span class="s">a<sup>3</sup> = aaa</span>, <span class="s">a<sup>0</sup> = ε</span>, and <span class="s">a<sup>2</sup>b<sup>2</sup> = aabb</span>.</p>
+<p>A <b>language</b> is any set of strings. It can be finite, like <span class="s">{ab, ba}</span>, or infinite. Infinite ones are written with a rule for membership:</p>
+<div class="rules">{ aⁿbⁿ : n ≥ 0 }   read: “the set of all strings aⁿbⁿ where n is 0 or more”
+                  = { ε, ab, aabb, aaabbb, … }</div>
+<p>Three set words we’ll use constantly:</p>
+<ul>
+  <li><span class="s">w ∈ L</span>: “<i>w</i> is in <i>L</i>”. And <span class="s">w ∉ L</span>: “<i>w</i> is not in <i>L</i>”.</li>
+  <li><span class="s">A ⊆ B</span>: “everything in <i>A</i> is also in <i>B</i>”.</li>
+  <li><span class="s">A ⊊ B</span>: “<span class="s">A ⊆ B</span>, and <i>B</i> has at least one thing <i>A</i> doesn’t”. So proving <span class="s">A ⊊ B</span> always takes two pieces: the inclusion, and one <b>witness</b> that is in <i>B</i> but not in <i>A</i>.</li>
+</ul>
+<p>Two sets are equal when each is a subset of the other. So to prove <span class="s">A = B</span> you prove <span class="s">A ⊆ B</span> and then <span class="s">B ⊆ A</span>. We’ll do that several times.</p>
+
+<h2 id="logic">Logic in five symbols</h2>
+<p>A <b>statement</b> is a sentence that is either true or false. We combine statements with:</p>
+<ul>
+  <li><b>¬P</b> “not P”. True exactly when P is false.</li>
+  <li><b>P ∧ Q</b> “P and Q”. True when both are true.</li>
+  <li><b>P ∨ Q</b> “P or Q”. True when at least one is true.</li>
+  <li><b>P ⇔ Q</b> “P exactly when Q”. True when both have the same truth value.</li>
+  <li><b>if P then Q</b>. False only in the one case where P is true and Q is false. We write this one in words, because arrows will be busy meaning something else.</li>
+</ul>
+<p>Statements about “all” or “some” use two more symbols:</p>
+<ul>
+  <li><b>∀x P(x)</b> “for every x, P(x) is true”.</li>
+  <li><b>∃x P(x)</b> “there is at least one x for which P(x) is true”.</li>
+</ul>
+<p>The only facts about these we need are how they flip under “not”:</p>
+<div class="rules">¬∀x P(x)  ⇔  ∃x ¬P(x)     “not everything works” = “something fails”
+¬∃x P(x)  ⇔  ∀x ¬P(x)     “nothing works”        = “everything fails”</div>
+<p>Order matters. <span class="s">∀n ∃m (m &gt; n)</span> says “every number has a bigger one”, which is true. <span class="s">∃m ∀n (m &gt; n)</span> says “some number is bigger than every number”, which is false.</p>
+
+<div class="puzzle"><b>Puzzle 0.1.</b> Write “no grammar of type 3 generates the language <i>L</i>” with ∃ and ¬. Then rewrite it with ∀.</div>
+<details class="ans"><summary>Show an answer</summary><div>
+  <p><span class="s">¬∃G (G is type 3 ∧ L(G) = L)</span>. Flipping the “not” inside: <span class="s">∀G (if G is type 3 then L(G) ≠ L)</span>. That second form tells you how such a proof goes: pick any type 3 grammar, and show it gets <i>L</i> wrong.</p>
+</div></details>
+
+<h2 id="moves">Four ways to prove things</h2>
+<h3>1. Direct: a chain of reasons</h3>
+<p>Start from what you know and take steps, each justified, until you reach the claim.</p>
+<h3>2. By contradiction</h3>
+<p>To prove a statement S, suppose ¬S and reason until you reach something impossible, such as a number that is both smaller than and equal to another. Since true statements can’t lead to impossible ones, the supposition ¬S was false, so S is true. Every “this language is out of reach” proof on this page works this way: suppose some grammar <i>does</i> reach it, and break that grammar.</p>
+<h3>3. By induction: dominoes</h3>
+<p>To prove P(n) for every whole number <span class="s">n ≥ 0</span>, prove two things:</p>
+<ol>
+  <li><b>Base:</b> P(0) is true. (The first domino falls.)</li>
+  <li><b>Step:</b> for every n, if P(n) is true then P(n+1) is true. (Each domino knocks over the next.)</li>
+</ol>
+<p>Then P(0), so P(1), so P(2), and so on forever. We’ll often induct on “the number of steps taken so far”, to show that something stays true no matter how long a process runs. A fact that stays true at every step is called an <b>invariant</b>.</p>
+<h3>4. The pigeonhole principle</h3>
+<div class="claim"><b>Pigeonhole principle.</b>
+  <p>If more than <i>k</i> things are each put in one of <i>k</i> boxes, some box holds at least two things.</p>
+</div>
+<p><i>Proof (by contradiction).</i> Suppose every box holds at most one thing. Then there are at most <span class="s">1 + 1 + … + 1 = k</span> things. But there are more than <i>k</i>. Impossible. ∎</p>
+<p>This tiny fact powers two of the four big proofs below. It is the mathematical way of saying “a finite memory must eventually repeat itself”.</p>
+
+<!-- ============================== PART 1 ============================== -->
+<h2 id="grammars">Part 1 · Rules that write words</h2>
+<p>A <b>grammar</b> is a recipe for writing strings. It has:</p>
+<ul>
+  <li><b>letters</b> (lowercase, like <code>a</code>, <code>b</code>): the symbols the finished words are made of;</li>
+  <li><b>names</b> (capitals, like <span class="n">S</span>, <span class="n">A</span>, <span class="n">B</span>): placeholders that still have to be replaced. Textbooks call letters <i>terminals</i> and names <i>nonterminals</i>;</li>
+  <li>a <b>start name</b>, always <span class="n">S</span> here;</li>
+  <li>a finite list of <b>rules</b> <span class="s">α → β</span>, where α and β are strings of letters and names, and α contains at least one name.</li>
+</ul>
+<p>A <b>step</b>, written <span class="s">x ⇒ y</span>, means: find a copy of some rule’s left side α inside x and replace that one copy with the rule’s right side β. A <b>derivation</b> is a chain of steps starting from <span class="n">S</span>. Each string along the way is a <b>form</b>. We write <span class="s">x ⇒* y</span> for “y can be reached from x in zero or more steps”.</p>
+<p>The <b>language of G</b> is everything it can finish:</p>
+<div class="rules">L(G) = { w : w is made only of letters  ∧  S ⇒* w }</div>
+<p>Example. The grammar G<sub>1</sub> has two rules:</p>
+<div class="rules">S → aSb
+S → ε</div>
+<p>One derivation: <span class="s">S ⇒ aSb ⇒ aaSbb ⇒ aabb</span>. The last step used <span class="s">S → ε</span>, which erases the <span class="n">S</span>.</p>
+
+<div class="puzzle"><b>Puzzle 1.1.</b> Derive <code>aaabbb</code> in G<sub>1</sub>. Can G<sub>1</sub> derive <code>abab</code>? What do you think L(G<sub>1</sub>) is?</div>
+<details class="ans"><summary>Show an answer</summary><div>
+  <p><span class="s">S ⇒ aSb ⇒ aaSbb ⇒ aaaSbbb ⇒ aaabbb</span>. It can’t derive <code>abab</code>: every form has all its a’s before the S and all its b’s after it. A good guess is L(G<sub>1</sub>) = {aⁿbⁿ : n ≥ 0}, and we prove exactly that in <a href="#t3-step">Part 2</a>.</p>
+</div></details>
+
+<h2 id="types">Four shapes of rule</h2>
+<p>Any rules at all are allowed in a grammar, which makes grammars very powerful but hard to reason about. Chomsky’s idea was to limit the <b>shape</b> of the rules and see what each limit costs. A grammar is:</p>
+<div class="wide"><table class="sum">
+  <tr><th>Type</th><th>Every rule must look like</th><th>In words</th></tr>
+  <tr class="l3"><td><span class="dot"></span>Type 3</td><td><span class="s">A → aB</span>, <span class="s">A → a</span>, or <span class="s">A → ε</span></td><td>one name becomes one letter followed by at most one name (or vanishes)</td></tr>
+  <tr class="l2"><td><span class="dot"></span>Type 2</td><td><span class="s">A → β</span> for any string β</td><td>the left side is a single name</td></tr>
+  <tr class="l1"><td><span class="dot"></span>Type 1</td><td><span class="s">α → β</span> with <span class="s">|α| ≤ |β|</span></td><td>no rule makes the form shorter. One exception: <span class="s">S → ε</span> is allowed if <span class="n">S</span> never appears on any right side</td></tr>
+  <tr class="l0"><td><span class="dot"></span>Type 0</td><td><span class="s">α → β</span></td><td>anything (α still contains a name)</td></tr>
+</table></div>
+<p>A <b>language</b> is <b>type k</b> when <b>some</b> type k grammar generates it. That word “some” matters: one language has many grammars, and to show a language is <i>not</i> type k you must defeat <i>every</i> type k grammar, not just the ones you thought of.</p>
+<p class="note">The usual names: type 3 = <b>regular</b>, type 2 = <b>context-free</b> (a name is replaced whatever surrounds it), type 1 = <b>context-sensitive</b>, type 0 = <b>recursively enumerable</b>. Type 1 is often defined with rules <span class="s">γAδ → γβδ</span> (“replace A, but only in the context γ…δ”). That definition gives exactly the same languages as “never shrink”, which is the one we use because it makes the proofs short.</p>
+
+<h2 id="plan">The plan</h2>
+<p>Write <b>T3</b>, <b>T2</b>, <b>T1</b>, <b>T0</b> for the sets of languages of each type. We will prove</p>
+<div class="rules">T3  ⊊  T2  ⊊  T1  ⊊  T0  ⊊  all languages</div>
+<p>Each ⊊ needs an inclusion and a witness. The witnesses:</p>
+<div class="wide"><table class="sum">
+  <tr><th>Step</th><th>Witness</th><th>Why it’s out of reach below</th></tr>
+  <tr class="l2"><td><span class="dot"></span>T3 ⊊ T2</td><td><span class="s">{aⁿbⁿ : n ≥ 0}</span></td><td>pigeonhole on the names</td></tr>
+  <tr class="l1"><td><span class="dot"></span>T2 ⊊ T1</td><td><span class="s">{aⁿbⁿcⁿ : n ≥ 1}</span></td><td>pigeonhole on parse trees (the pumping lemma)</td></tr>
+  <tr class="l0"><td><span class="dot"></span>T1 ⊊ T0</td><td>the diagonal language D</td><td>a diagonal argument</td></tr>
+  <tr class="lx"><td><span class="dot"></span>T0 ⊊ all</td><td>the diagonal language E</td><td>the same diagonal argument, one level up</td></tr>
+</table></div>
+
+<!-- ============================== PART 2 ============================== -->
+<h2 id="t3-discover" class="lvl l3">Part 2 · Type 3: one name of memory</h2>
+<div class="puzzle"><b>Puzzle 2.1.</b> Using only type 3 rules (<span class="s">A → aB</span>, <span class="s">A → a</span>, <span class="s">A → ε</span>), write a grammar for “strings of a’s and b’s with an even number of a’s”.</div>
+<details class="ans"><summary>Show an answer</summary><div>
+  <p>Use one name for “even so far” (<span class="n">S</span>) and one for “odd so far” (<span class="n">O</span>):</p>
+  <div class="rules">S → aO    S → bS    S → ε
+O → aS    O → bO</div>
+  <p>Writing an <code>a</code> switches the name, writing a <code>b</code> keeps it, and you may only stop while the name is <span class="n">S</span>.</p>
+</div></details>
+
+<div class="puzzle"><b>Puzzle 2.2.</b> Now try <span class="s">{aⁿbⁿ : n ≥ 0}</span> with type 3 rules. Try for a while. Can you handle <span class="s">n ≤ 3</span>? Can you handle every n?</div>
+<details class="ans"><summary>Show what usually happens</summary><div>
+  <p>For <span class="s">n ≤ 3</span> you can: use names that count, like <span class="n">A1</span>, <span class="n">A2</span>, <span class="n">A3</span> for “written 1, 2, 3 a’s”, then <span class="n">B2</span>, <span class="n">B1</span> for “b’s still owed”. But each count needs its own name, and a grammar has only finitely many names. Once the a’s outnumber the names, the grammar has lost count. The rest of this part turns that feeling into a proof.</p>
+</div></details>
+
+<p>Here is the observation hiding in the puzzles. In a type 3 grammar, the forms always look like “some letters, then one name at the end”. Everything the grammar remembers about the past has to be packed into that one name.</p>
+
+<div class="claim l3"><b>Lemma 2.3 (shape).</b>
+  <p>In a type 3 grammar, every form in a derivation is either all letters, or letters followed by exactly one name. Each step adds exactly one letter, except a step using <span class="s">A → ε</span>, which adds none and ends the derivation.</p>
+</div>
+<p><i>Proof (induction on the number of steps).</i></p>
+<table class="pf">
+  <tr><th>#</th><th>Statement</th><th>Reason</th></tr>
+  <tr><td>1</td><td>The first form, <span class="n">S</span>, is “zero letters, then one name”.</td><td>base case</td></tr>
+  <tr><td>2</td><td>Suppose a form is <span class="s">pA</span>, with p all letters and A a name.</td><td>step case: what we may assume</td></tr>
+  <tr><td>3</td><td>The only name in <span class="s">pA</span> is A, so any rule used must have left side A.</td><td>type 3 left sides are single names</td></tr>
+  <tr><td>4</td><td>The next form is <span class="s">paB</span>, <span class="s">pa</span>, or <span class="s">p</span>.</td><td>the three type 3 rule shapes</td></tr>
+  <tr><td>5</td><td>The first is letters-then-one-name with one more letter; the other two are all letters, so nothing more can happen.</td><td>line 4; a rule needs a name to replace</td></tr>
+  <tr class="end"><td>∎</td><td>The shape holds at every step.</td><td>induction</td></tr>
+</table>
+
+<div class="claim l3"><b>Lemma 2.4 (split).</b>
+  <p>In a type 3 grammar, suppose <span class="s">S ⇒* pq</span> where p and q are strings of letters and q is not empty. Then there is a name X with <span class="s">S ⇒* pX</span> and <span class="s">X ⇒* q</span>.</p>
+  <p class="formal">∀p ∀q ( if S ⇒* pq ∧ q ≠ ε then ∃X (S ⇒* pX ∧ X ⇒* q) )</p>
+</div>
+<p><i>Proof.</i></p>
+<table class="pf">
+  <tr><th>#</th><th>Statement</th><th>Reason</th></tr>
+  <tr><td>1</td><td>Letters, once written, are never changed or moved.</td><td>Lemma 2.3: rules only touch the name at the end</td></tr>
+  <tr><td>2</td><td>Each step adds at most one letter, and a step that adds none ends the derivation.</td><td>Lemma 2.3</td></tr>
+  <tr><td>3</td><td>After exactly |p| steps the derivation has not ended.</td><td>if it had, the word would have at most |p| letters, but <span class="s">|pq| &gt; |p|</span></td></tr>
+  <tr><td>4</td><td>So the form after |p| steps is |p| letters and one name X, and those letters are the first |p| letters of the final word, which is p. The form is <span class="s">pX</span>.</td><td>lines 1–3</td></tr>
+  <tr><td>5</td><td>The remaining steps rewrite only X and turn <span class="s">pX</span> into <span class="s">pq</span>, so they turn X into q.</td><td>line 1: p is never touched</td></tr>
+  <tr class="end"><td>∎</td><td><span class="s">S ⇒* pX</span> and <span class="s">X ⇒* q</span>.</td><td>lines 4, 5</td></tr>
+</table>
+
+<h3 id="t3-limit">aⁿbⁿ is out of reach</h3>
+<div class="claim l3"><b>Theorem 2.5.</b>
+  <p>No type 3 grammar generates <span class="s">L = {aⁿbⁿ : n ≥ 0}</span>.</p>
+  <p class="formal">¬∃G ( G is type 3 ∧ L(G) = {aⁿbⁿ : n ≥ 0} )</p>
+</div>
+<p><i>Proof (by contradiction).</i></p>
+<table class="pf">
+  <tr><th>#</th><th>Statement</th><th>Reason</th></tr>
+  <tr><td>1</td><td>Suppose G is a type 3 grammar with <span class="s">L(G) = L</span>. Let k be how many names G has.</td><td>supposition</td></tr>
+  <tr><td>2</td><td><span class="s">aᵏbᵏ ∈ L</span>, so <span class="s">S ⇒* aᵏbᵏ</span>.</td><td>definition of L; line 1</td></tr>
+  <tr><td>3</td><td>For each <span class="s">i = 0, 1, …, k</span> there is a name X<sub>i</sub> with <span class="s">S ⇒* aⁱX<sub>i</sub></span> and <span class="s">X<sub>i</sub> ⇒* aᵏ⁻ⁱbᵏ</span>.</td><td>Lemma 2.4 with <span class="s">p = aⁱ</span>, <span class="s">q = aᵏ⁻ⁱbᵏ</span> (q is never empty: it has k ≥ 1 b’s)</td></tr>
+  <tr><td>4</td><td>Line 3 gives k + 1 names X<sub>0</sub>, …, X<sub>k</sub>, but G has only k names. So <span class="s">X<sub>i</sub> = X<sub>j</sub></span> for some <span class="s">i &lt; j</span>.</td><td>pigeonhole: k + 1 things in k boxes</td></tr>
+  <tr><td>5</td><td><span class="s">S ⇒* aⁱX<sub>i</sub> = aⁱX<sub>j</sub> ⇒* aⁱ · aᵏ⁻ʲbᵏ</span>.</td><td>line 3 twice, joined at the shared name</td></tr>
+  <tr><td>6</td><td>That word has <span class="s">i + k − j</span> a’s and k b’s, and <span class="s">i + k − j &lt; k</span>.</td><td>counting; <span class="s">i &lt; j</span></td></tr>
+  <tr><td>7</td><td>So G generates a word with fewer a’s than b’s, which is not in L.</td><td>lines 5, 6</td></tr>
+  <tr class="end"><td>∎</td><td>This contradicts <span class="s">L(G) = L</span>, so no such G exists.</td><td>line 1 vs line 7</td></tr>
+</table>
+<p>Read line 5 as a story: the grammar reached the same name after i a’s and after j a’s. A name doesn’t know how it was reached, so from there it finishes both stories the same way. Either it pays back the right number of b’s for i or for j, but it can’t do both.</p>
+
+<div class="puzzle"><b>Puzzle 2.6.</b> Prove that <span class="s">{w : w has as many a’s as b’s}</span> is not type 3. (Hint: you don’t need a new idea.)</div>
+<details class="ans"><summary>Show an answer</summary><div>
+  <p>Copy the proof of Theorem 2.5 word for word. The word <span class="s">aᵏbᵏ</span> is in this language too, and line 7’s word, with fewer a’s than b’s, is still not.</p>
+</div></details>
+<div class="puzzle"><b>Puzzle 2.7.</b> Show that every <b>finite</b> language is type 3.</div>
+<details class="ans"><summary>Show an answer</summary><div>
+  <p>For each word <span class="s">c₁c₂…cₘ</span> in the language, add a fresh chain of names: <span class="s">S → c₁A₁</span>, <span class="s">A₁ → c₂A₂</span>, …, <span class="s">Aₘ₋₁ → cₘAₘ</span>, <span class="s">Aₘ → ε</span>. (For ε itself, add <span class="s">S → ε</span>.) Each chain can only spell its own word. Finitely many words need finitely many names, so the pigeonhole trap never springs.</p>
+</div></details>
+
+<h3 id="t3-step">The step up to type 2</h3>
+<div class="claim l2"><b>Lemma 2.8.</b> <p>Every type 3 language is type 2: <span class="s">T3 ⊆ T2</span>.</p></div>
+<p><i>Proof.</i> Every type 3 rule <span class="s">A → aB</span>, <span class="s">A → a</span>, <span class="s">A → ε</span> has a single name on its left, so it is already a type 2 rule. A type 3 grammar is a type 2 grammar, with the same language. ∎</p>
+
+<div class="claim l2"><b>Lemma 2.9.</b> <p>The type 2 grammar G<sub>1</sub> (<span class="s">S → aSb</span>, <span class="s">S → ε</span>) generates exactly <span class="s">{aⁿbⁿ : n ≥ 0}</span>.</p></div>
+<p><i>Proof.</i> Two inclusions.</p>
+<p><b>Everything in the language is generated.</b> By induction on n, <span class="s">S ⇒* aⁿSbⁿ</span>: for n = 0 that’s zero steps, and from <span class="s">aⁿSbⁿ</span> one use of <span class="s">S → aSb</span> gives <span class="s">aⁿ⁺¹Sbⁿ⁺¹</span>. Then <span class="s">S → ε</span> gives <span class="s">aⁿbⁿ</span>.</p>
+<p><b>Everything generated is in the language.</b> By induction on steps, every form is <span class="s">aⁿSbⁿ</span> or <span class="s">aⁿbⁿ</span>: it starts as <span class="s">a⁰Sb⁰</span>; from <span class="s">aⁿSbⁿ</span> the two rules give <span class="s">aⁿ⁺¹Sbⁿ⁺¹</span> or <span class="s">aⁿbⁿ</span>; and <span class="s">aⁿbⁿ</span> has no name left to rewrite. The only all-letter forms are <span class="s">aⁿbⁿ</span>. ∎</p>
+
+<div class="claim l2"><b>Theorem 2.10.</b> <p><span class="s">T3 ⊊ T2</span>.</p>
+  <p class="formal">T3 ⊆ T2  ∧  ∃L ( L ∈ T2 ∧ L ∉ T3 )</p></div>
+<p><i>Proof.</i> Lemma 2.8 gives the inclusion. The witness <span class="s">{aⁿbⁿ : n ≥ 0}</span> is in T2 by Lemma 2.9 and not in T3 by Theorem 2.5. ∎</p>
+<p>What did type 2 add? In <span class="s">S → aSb</span> the name sits in the <i>middle</i>: the grammar writes an a and, at the same moment, promises the matching b on the far side. A type 3 grammar can only write at one end, so its only memory is which name it holds. A type 2 grammar keeps its promises in the string itself.</p>
+
+<h3 id="t3-machine">The matching machine: finite automata</h3>
+<p>Turn each name into a <b>state</b>, a circle in a diagram. For each rule <span class="s">A → aB</span> draw an arrow from A to B labelled a. For each <span class="s">A → a</span> draw an arrow labelled a from A to a special state F. Mark A as <b>accepting</b> if <span class="s">A → ε</span> is a rule, and mark F as accepting. Start at S.</p>
+<p>Reading a word letter by letter and following arrows is exactly the same as deriving it, one rule per letter, by Lemma 2.3. So type 3 grammars and <b>finite automata</b> describe the same languages, and Theorem 2.5 says: <i>a machine with k states can’t count past k</i>. (Some arrows may share a label, so the machine may have choices. The explorer’s regex lessons show how to remove the choices without adding power.)</p>
+
+<!-- ============================== PART 3 ============================== -->
+<h2 id="t2-trees" class="lvl l2">Part 3 · Type 2: matching from the outside in</h2>
+<div class="puzzle"><b>Puzzle 3.1.</b> Write a type 2 grammar for <span class="s">{aⁿbⁿcⁿ : n ≥ 1}</span> = { abc, aabbcc, … }. Try at least three different ideas.</div>
+<details class="ans"><summary>Show what usually happens</summary><div>
+  <p>Common attempts: <span class="s">S → aSbc</span> writes the right counts in the wrong order (<code>aabcbc</code>). <span class="s">S → AC</span>, <span class="s">A → aAb | ab</span>, <span class="s">C → cC | c</span> gets the order right, but A and C can’t talk to each other, so the number of c’s is unrelated to the number of a’s. A type 2 rule wraps matching pieces around a middle, like brackets. Brackets pair things up two at a time; here three counts must agree. Let’s prove that’s impossible.</p>
+</div></details>
+
+<p>Since a type 2 rule replaces a single name and ignores its surroundings, we can record a derivation as a tree instead of a list of steps.</p>
+<p>A <b>parse tree</b> for a type 2 grammar is a tree where the top node (the <b>root</b>) is <span class="n">S</span>, every node labelled with a name A has as its children, left to right, the symbols of the right side of some rule <span class="s">A → β</span> (or a single ε child if β is empty), and every bottom node (a <b>leaf</b>) is a letter or ε. Reading the leaves left to right gives the tree’s <b>yield</b>. Every derivation gives a parse tree, and every parse tree gives a derivation (rewrite its nodes top-down, in any order), so <span class="s">w ∈ L(G)</span> exactly when some parse tree yields w.</p>
+<p>The <b>height</b> of a tree is the number of edges on its longest path from the root down to a leaf.</p>
+
+<div class="claim l2"><b>Lemma 3.2 (short trees have short yields).</b>
+  <p>If every node has at most b children, a tree of height h has at most bʰ leaves.</p>
+</div>
+<p><i>Proof (induction on h).</i> Height 0: the tree is just the root, which is 1 = b⁰ leaf. Height h + 1: the root has at most b children, each the top of a tree of height at most h, each with at most bʰ leaves by the induction hypothesis. Total at most <span class="s">b · bʰ = bʰ⁺¹</span>. ∎</p>
+
+<h3 id="t2-pump">The pumping lemma</h3>
+<div class="claim l2"><b>Lemma 3.3 (pumping).</b>
+  <p>Let G be a type 2 grammar with m names, and let b be the length of its longest right side, or 2 if that is smaller. If <span class="s">w ∈ L(G)</span> and <span class="s">|w| &gt; bᵐ</span>, then w can be cut into five pieces <span class="s">w = uvxyz</span> so that v and y are not both empty, and <span class="s">uvⁱxyⁱz ∈ L(G)</span> for every <span class="s">i ≥ 0</span>.</p>
+  <p class="formal">∀w ( if w ∈ L(G) ∧ |w| &gt; bᵐ then ∃u,v,x,y,z ( w = uvxyz ∧ vy ≠ ε ∧ ∀i ≥ 0: uvⁱxyⁱz ∈ L(G) ) )</p>
+</div>
+<p><i>Proof.</i></p>
+<table class="pf">
+  <tr><th>#</th><th>Statement</th><th>Reason</th></tr>
+  <tr><td>1</td><td>Among all parse trees that yield w, pick one, T, with the fewest nodes.</td><td>w ∈ L(G), so at least one exists</td></tr>
+  <tr><td>2</td><td>Every node of T has at most b children.</td><td>choice of b</td></tr>
+  <tr><td>3</td><td>T has more than bᵐ leaves, so its height is at least m + 1.</td><td>each letter of w is a leaf; if the height were ≤ m, Lemma 3.2 would allow at most bᵐ leaves</td></tr>
+  <tr><td>4</td><td>Take a longest path from the root down. It has at least m + 2 nodes; all but the last are labelled with names, so at least m + 1 name-labels lie on it.</td><td>line 3; leaves are letters or ε, inner nodes are names</td></tr>
+  <tr><td>5</td><td>Two nodes on that path carry the same name, call it A. Call the higher one P and the lower one Q.</td><td>pigeonhole: m + 1 labels, m names</td></tr>
+  <tr><td>6</td><td>Let x be the yield of Q’s subtree. P’s subtree contains Q’s, so its yield is <span class="s">vxy</span> for some v, y, and the whole yield is <span class="s">w = uvxyz</span> for some u, z.</td><td>leaves of a subtree sit together, left to right</td></tr>
+  <tr><td>7</td><td>Replace Q’s subtree with a copy of P’s subtree. The result is still a parse tree and yields <span class="s">uv²xy²z</span>. Doing it again gives <span class="s">uv³xy³z</span>, and so on.</td><td>both subtrees have root A, so every node still follows a rule</td></tr>
+  <tr><td>8</td><td>Replace P’s subtree with Q’s subtree. The result is a parse tree yielding <span class="s">uxz = uv⁰xy⁰z</span>.</td><td>same reason</td></tr>
+  <tr><td>9</td><td>If v and y were both empty, line 8’s tree would yield <span class="s">uxz = w</span> with fewer nodes than T.</td><td>P’s subtree is strictly bigger than Q’s</td></tr>
+  <tr class="end"><td>∎</td><td>Line 9 contradicts the choice in line 1, so <span class="s">vy ≠ ε</span>; lines 7, 8 give every i.</td><td></td></tr>
+</table>
+<p>In words: a long enough word needs a tall tree, a tall tree repeats a name on some path, and the piece of tree between the two copies of that name can be stacked as many times as you like, or removed. The two pieces v and y on either side of it grow <b>together</b>. That’s why type 2 grammars can match two counts (Lemma 2.9), and also why two is their limit.</p>
+
+<h3 id="t2-limit">aⁿbⁿcⁿ is out of reach</h3>
+<div class="claim l2"><b>Theorem 3.4.</b>
+  <p>No type 2 grammar generates <span class="s">L = {aⁿbⁿcⁿ : n ≥ 1}</span>.</p>
+  <p class="formal">¬∃G ( G is type 2 ∧ L(G) = {aⁿbⁿcⁿ : n ≥ 1} )</p>
+</div>
+<p><i>Proof (by contradiction).</i></p>
+<table class="pf">
+  <tr><th>#</th><th>Statement</th><th>Reason</th></tr>
+  <tr><td>1</td><td>Suppose G is type 2 with <span class="s">L(G) = L</span>. Let m and b be as in Lemma 3.3, and let <span class="s">n = bᵐ</span>.</td><td>supposition</td></tr>
+  <tr><td>2</td><td><span class="s">w = aⁿbⁿcⁿ ∈ L</span> and <span class="s">|w| = 3n &gt; bᵐ</span>.</td><td>definition of L; n ≥ 1</td></tr>
+  <tr><td>3</td><td>Cut <span class="s">w = uvxyz</span> with <span class="s">vy ≠ ε</span> and <span class="s">uv²xy²z ∈ L</span>.</td><td>Lemma 3.3 with i = 2</td></tr>
+  <tr><td>4</td><td>If v contained two different letters, say an a and later a b, then <span class="s">vv</span> would contain a b followed later by an a, and so would <span class="s">uv²xy²z</span>.</td><td>v is a piece of w, so its letters come in w’s order</td></tr>
+  <tr><td>5</td><td>No word in L has a b before an a (or a c before an a or b). So v uses only one kind of letter, and likewise y.</td><td>line 3 says <span class="s">uv²xy²z ∈ L</span>; line 4</td></tr>
+  <tr><td>6</td><td>Going from w to <span class="s">uv²xy²z</span> adds one copy of v and one of y: at least one letter, and at most two kinds of letter.</td><td><span class="s">vy ≠ ε</span>; line 5</td></tr>
+  <tr><td>7</td><td>So some letter’s count rises above n while another letter’s count stays exactly n.</td><td>line 6: three kinds of letter, at most two grow</td></tr>
+  <tr><td>8</td><td><span class="s">uv²xy²z</span> has unequal counts, so it is not in L.</td><td>every word in L has equal counts</td></tr>
+  <tr class="end"><td>∎</td><td>Lines 3 and 8 contradict each other, so no such G exists.</td><td></td></tr>
+</table>
+
+<div class="puzzle"><b>Puzzle 3.5.</b> Why can’t the same proof show that <span class="s">{aⁿbⁿ}</span> is not type 2? Where exactly does it break?</div>
+<details class="ans"><summary>Show an answer</summary><div>
+  <p>Line 7. With only two kinds of letter, v could be all a’s and y all b’s of the same length, so pumping adds to <i>both</i> counts equally and nothing goes wrong. That’s precisely what <span class="s">S → aSb</span> does: v = a, y = b. Three counts need three pieces growing together, and the lemma only promises two.</p>
+</div></details>
+<div class="puzzle"><b>Puzzle 3.6.</b> Is <span class="s">{aⁿbⁿcᵐ : n, m ≥ 0}</span> type 2? Is <span class="s">{aⁿbⁿcⁿdⁿ : n ≥ 1}</span>?</div>
+<details class="ans"><summary>Show an answer</summary><div>
+  <p>The first is: <span class="s">S → TC</span>, <span class="s">T → aTb | ε</span>, <span class="s">C → cC | ε</span>. Only two counts must match. The second is not: run the proof of Theorem 3.4 with four kinds of letter. Pumping still grows at most two kinds.</p>
+</div></details>
+
+<h3 id="t2-empty">Getting rid of empty rules</h3>
+<p>Is every type 2 grammar also type 1? Almost. A type 2 rule like <span class="s">A → ε</span> makes the form shorter, which type 1 forbids. So we need to show that such rules can always be removed without changing the language (except for ε itself, which type 1 handles with its one exception).</p>
+<p>Call a name A <b>nullable</b> if <span class="s">A ⇒* ε</span>. You can find them all by marking: first mark every A with a rule <span class="s">A → ε</span>; then keep marking any A with a rule <span class="s">A → β</span> where every symbol of β is already marked; stop when nothing new gets marked. (A name gets marked exactly when it can derive ε, since a name derives ε exactly when it has a rule whose right side is made only of names that do.)</p>
+<p>Now build a new grammar G′ from a type 2 grammar G:</p>
+<ol>
+  <li>For each rule <span class="s">A → β</span> of G, add every rule <span class="s">A → β′</span> where β′ is β with some (any choice, possibly none) of its nullable names deleted, as long as β′ is not empty.</li>
+  <li>Add a new start name <span class="n">S′</span> with <span class="s">S′ → S</span>, and also <span class="s">S′ → ε</span> if <span class="n">S</span> is nullable.</li>
+</ol>
+<p>Example: G<sub>1</sub> (<span class="s">S → aSb | ε</span>) becomes <span class="s">S′ → S | ε</span>, <span class="s">S → aSb | ab</span>.</p>
+
+<div class="claim l1"><b>Lemma 3.7.</b> <p>G′ is type 1 and <span class="s">L(G′) = L(G)</span>.</p></div>
+<p><i>Proof.</i> <b>Type 1:</b> every rule of G′ has one name on the left and a non-empty right side, so it never shrinks the form; the only exception is <span class="s">S′ → ε</span>, and <span class="n">S′</span> appears on no right side.</p>
+<p><b>Everything G′ makes, G makes.</b> A rule <span class="s">A → β′</span> of G′ can be imitated in G by using <span class="s">A → β</span> and then deriving ε from each deleted nullable name. And <span class="s">S′ → ε</span> exists only when <span class="s">S ⇒* ε</span> in G.</p>
+<p><b>Everything G makes, G′ makes.</b> Take a non-empty word w and a parse tree for it in G. Cut off every subtree whose yield is ε; the root name of each such subtree is nullable. Every node that remains still has at least one child (its yield isn’t empty), and its remaining children spell β with some nullable names deleted, which is a rule of G′. So the pruned tree is a parse tree of G′ under <span class="n">S′</span> → <span class="n">S</span> yielding w. If w = ε, then S is nullable and G′ has <span class="s">S′ → ε</span>. ∎</p>
+
+<h3 id="t2-step">The step up to type 1</h3>
+<p>The witness grammar G<sub>2</sub> never shrinks, so it is type 1:</p>
+<div class="rules">1. S  → aSBC        4. aB → ab
+2. S  → aBC         5. bB → bb
+3. CB → BC          6. bC → bc
+                    7. cC → cc</div>
+<p>Rules 1–2 write the a’s and, for each one, a B and a C. Rule 3 lets a B move left past a C, sorting them. Rules 4–7 turn the capitals into letters, but only when the right letter is already to their left. That’s the context in “context-sensitive”.</p>
+
+<div class="puzzle"><b>Puzzle 3.8.</b> Derive <code>aabbcc</code> with G<sub>2</sub>. Then try applying the rules in a bad order and see where you get stuck.</div>
+<details class="ans"><summary>Show an answer</summary><div>
+  <p><span class="s">S ⇒ aSBC ⇒ aaBCBC ⇒ aaBBCC ⇒ aabBCC ⇒ aabbCC ⇒ aabbcC ⇒ aabbcc</span> (rules 1, 2, 3, 4, 5, 6, 7). A bad order: <span class="s">aaBCBC ⇒ aabCBC ⇒ aabcBC</span>. Now the second B sits after a c, and no rule has <code>cB</code> on its left, so that B can never become a letter. The derivation is stuck forever and produces no word at all, so the mistake is harmless.</p>
+</div></details>
+
+<div class="claim l1"><b>Lemma 3.9.</b> <p><span class="s">L(G<sub>2</sub>) = {aⁿbⁿcⁿ : n ≥ 1}</span>.</p></div>
+<p><b>Everything in the language is generated.</b> Use rule 1 n − 1 times and rule 2 once: <span class="s">aⁿ(BC)ⁿ</span>. Use rule 3 until no C is left of any B (each use fixes one out-of-order pair, so this ends): <span class="s">aⁿBⁿCⁿ</span>. Rule 4 once and rule 5 n − 1 times: <span class="s">aⁿbⁿCⁿ</span>. Rule 6 once and rule 7 n − 1 times: <span class="s">aⁿbⁿcⁿ</span>.</p>
+<p><b>Everything generated is in the language.</b> We find two invariants, facts true of every form, and check that together they pin the finished words down.</p>
+<table class="pf">
+  <tr><th>#</th><th>Statement</th><th>Reason</th></tr>
+  <tr><td>1</td><td><b>Count invariant.</b> In every form, (number of a) = (number of B and b) = (number of C and c).</td><td>true for S (0 = 0 = 0); rules 1–2 add one a, one B, one C; rules 3–7 only move or lowercase B and C</td></tr>
+  <tr><td>2</td><td><b>Order invariant.</b> In every form: an a or S has only a or the start of the form on its left; a b has a or b on its left; a c has b or c on its left.</td><td>see lines 3–5</td></tr>
+  <tr><td>3</td><td>It holds for the first form, <span class="n">S</span>.</td><td>S is at the start</td></tr>
+  <tr><td>4</td><td>Every symbol a rule <i>writes</i> gets an allowed left neighbour: in rules 1–2 the new a takes S’s old left neighbour (allowed for S, so allowed for a) and the new S has a on its left; rules 4–7 put b after a or b, and c after b or c. A lowercase letter on a rule’s left side is copied unchanged and keeps its neighbour.</td><td>read the rules</td></tr>
+  <tr><td>5</td><td>No rule spoils a symbol it <i>doesn’t</i> write. The only outside symbol whose left neighbour changes is the one just right of the rewritten part. Every rule’s left side ends in a capital, which by the invariant is never the left neighbour of a, b, c or S. So that symbol is a capital (or absent), and capitals have no requirement.</td><td>induction step</td></tr>
+  <tr><td>6</td><td>A finished word has only a, b, c. By line 2, its first letter is a; no a comes after a b or c; no b comes after a c. So it is <span class="s">aⁱbʲcᵏ</span>.</td><td>line 2</td></tr>
+  <tr><td>7</td><td><span class="s">i = j = k</span>, and <span class="s">i ≥ 1</span>.</td><td>line 1; the first step always writes an a, and a’s are never removed</td></tr>
+  <tr class="end"><td>∎</td><td>Every finished word is <span class="s">aⁿbⁿcⁿ</span> with n ≥ 1.</td><td>lines 6, 7</td></tr>
+</table>
+
+<div class="claim l1"><b>Theorem 3.10.</b> <p><span class="s">T2 ⊊ T1</span>.</p></div>
+<p><i>Proof.</i> Every type 2 language is type 1 by Lemma 3.7. The witness <span class="s">{aⁿbⁿcⁿ : n ≥ 1}</span> is type 1 by Lemma 3.9 and not type 2 by Theorem 3.4. ∎</p>
+
+<h3 id="t2-machine">The matching machine: pushdown automata</h3>
+<p>A type 2 grammar can be run by a machine with a <b>stack</b>, a pile where you can only add or remove the top item. Start with <span class="n">S</span> on the stack. Repeatedly: if the top is a name A, replace it with the right side of any rule <span class="s">A → β</span>; if the top is a letter, it must match the next input letter, and both are removed. Accept when the input and the stack run out together. The stack holds exactly the part of the form that is still owed, so this machine accepts the words the grammar generates. (Going back from any such machine to a grammar is also possible, with more work.) The pumping lemma becomes: a stack only gives back its contents in reverse order, so it can check one count against another, but checking the second count uses up the memory of the first.</p>
+
+<!-- ============================== PART 4 ============================== -->
+<h2 id="t1-short" class="lvl l1">Part 4 · Type 1: rules that never shrink</h2>
+<div class="puzzle"><b>Puzzle 4.1.</b> Someone hands you a type 1 grammar and the word <code>aaaaa</code> and asks: is it in the language? With a type 0 grammar you could search forever without an answer: maybe a derivation exists but first grows to a billion symbols and then shrinks. Why is that impossible with type 1? How many forms could you possibly need to look at?</div>
+<details class="ans"><summary>Show an answer</summary><div>
+  <p>Forms never get shorter, so a derivation that ends in a word of length 5 never passes through a form longer than 5. With s different symbols there are only finitely many strings of length at most 5, at most <span class="s">(s + 1)⁵</span>. You can list them all and see which ones are reachable.</p>
+</div></details>
+
+<div class="claim l1"><b>Lemma 4.2 (forms stay short).</b>
+  <p>In a type 1 grammar, if <span class="s">S ⇒* w</span> with w a non-empty word, then every form in that derivation has length at most |w|.</p>
+</div>
+<p><i>Proof.</i> <span class="s">S → ε</span> can’t be used: S appears on no right side, so S is only ever the whole first form, and using it there ends with ε, not w. Every other rule has <span class="s">|α| ≤ |β|</span>, so each step keeps or increases the length. The lengths never decrease and finish at |w|, so none is bigger than |w|. ∎</p>
+
+<h3 id="t1-decide">Membership can always be settled</h3>
+<p>A question is <b>decidable</b> if there is a procedure that, for every input, stops after finitely many steps with the right yes or no answer. A language L is decidable if “is w in L?” is.</p>
+<div class="claim l1"><b>Theorem 4.3.</b> <p>Every type 1 language is decidable.</p></div>
+<p><i>Proof.</i> Let G be a type 1 grammar and w a word, n = |w|. If w = ε, the answer is yes exactly when <span class="s">S → ε</span> is a rule. Otherwise:</p>
+<table class="pf">
+  <tr><th>#</th><th>Statement</th><th>Reason</th></tr>
+  <tr><td>1</td><td>Let R₀ = {S}. Make R₁, R₂, … where each R<sub>k+1</sub> is R<sub>k</sub> plus every form of length ≤ n reachable in one step from a form in R<sub>k</sub>.</td><td>a procedure: each round only checks finitely many rules against finitely many forms</td></tr>
+  <tr><td>2</td><td>Every R<sub>k</sub> is a set of strings of length ≤ n over G’s s symbols. There are at most <span class="s">(s + 1)ⁿ</span> of those.</td><td>each of n positions holds one of s symbols or nothing</td></tr>
+  <tr><td>3</td><td>The sets only grow. A round that adds nothing means every later round adds nothing too, so the procedure can stop. Since the sets can’t grow past <span class="s">(s + 1)ⁿ</span>, this happens within that many rounds.</td><td>line 2</td></tr>
+  <tr><td>4</td><td>When it stops, the last set holds every form of length ≤ n reachable from S through forms of length ≤ n.</td><td>induction on the rounds</td></tr>
+  <tr><td>5</td><td><span class="s">w ∈ L(G)</span> exactly when w is in the last set.</td><td>Lemma 4.2: every derivation of w passes only through forms of length ≤ n</td></tr>
+  <tr class="end"><td>∎</td><td>Answer yes if w is in the last set, otherwise no. The procedure always stops and is always right.</td><td>lines 3, 5</td></tr>
+</table>
+
+<h3 id="t1-list">Listing every grammar</h3>
+<p>Now a new kind of idea. A grammar is a finite piece of text. Fix one keyboard for writing grammars: names are written N1, N2, N3, … (with N1 the start name), the only letter is a, and we add the symbols <code>→</code>, <code>ε</code>, <code>,</code> and the digits. Any grammar with the single letter a can be renamed into this form, and renaming names never changes its language.</p>
+<p>Now list every string on that keyboard: all strings of length 1 (in some fixed order), then all of length 2, and so on. Throw away the ones that aren’t type 1 grammars, which is easy to check. What remains is a list</p>
+<div class="rules">G₁, G₂, G₃, G₄, …</div>
+<p>containing every type 1 grammar whose only letter is a (up to renaming). Any such grammar has some length, so it appears after finitely many entries.</p>
+
+<h3 id="t1-diag">The diagonal language D</h3>
+<p>Picture a table: one row for each grammar in the list, one column for each word a, aa, aaa, …, with ✓ where the grammar generates the word. (The rows here are made up, to show the idea.)</p>
+<div class="wide"><table class="grid-tbl">
+  <tr><th></th><th>a¹</th><th>a²</th><th>a³</th><th>a⁴</th><th>…</th></tr>
+  <tr><th>G₁</th><td class="diag">✓</td><td>✓</td><td>✓</td><td>✓</td><td>…</td></tr>
+  <tr><th>G₂</th><td>✗</td><td class="diag">✗</td><td>✓</td><td>✗</td><td>…</td></tr>
+  <tr><th>G₃</th><td>✓</td><td>✗</td><td class="diag">✗</td><td>✗</td><td>…</td></tr>
+  <tr><th>G₄</th><td>✗</td><td>✓</td><td>✗</td><td class="diag">✓</td><td>…</td></tr>
+  <tr><th>D</th><td class="flip">✗</td><td class="flip">✓</td><td class="flip">✓</td><td class="flip">✗</td><td>…</td></tr>
+</table></div>
+<p>Build a new row D by reading down the diagonal and flipping every answer:</p>
+<div class="rules">D = { aⁱ : aⁱ ∉ L(Gᵢ) }</div>
+<p>D disagrees with row 1 in column 1, with row 2 in column 2, with every row somewhere. So it can’t be any row.</p>
+
+<div class="claim l1"><b>Theorem 4.4.</b> <p>D is not type 1.</p>
+  <p class="formal">∀k ( L(G_k) ≠ D )</p></div>
+<p><i>Proof (by contradiction).</i></p>
+<table class="pf">
+  <tr><th>#</th><th>Statement</th><th>Reason</th></tr>
+  <tr><td>1</td><td>Suppose D is type 1. Then some type 1 grammar with letter a generates it, and after renaming it is some G<sub>k</sub> in the list. So <span class="s">L(G<sub>k</sub>) = D</span>.</td><td>supposition; the list has every such grammar</td></tr>
+  <tr><td>2</td><td><span class="s">aᵏ ∈ D ⇔ aᵏ ∉ L(G<sub>k</sub>)</span>.</td><td>definition of D, with i = k</td></tr>
+  <tr><td>3</td><td><span class="s">aᵏ ∈ D ⇔ aᵏ ∉ D</span>.</td><td>replace L(G<sub>k</sub>) by D using line 1</td></tr>
+  <tr class="end"><td>∎</td><td>Line 3 says a statement is true exactly when it is false. Impossible, so D is not type 1.</td><td></td></tr>
+</table>
+
+<div class="claim l1"><b>Theorem 4.5.</b> <p>D is decidable.</p></div>
+<p><i>Proof.</i> Given aⁱ: go through the keyboard strings in order and find G<sub>i</sub>. Use the procedure of Theorem 4.3 to decide whether <span class="s">aⁱ ∈ L(G<sub>i</sub>)</span>. Answer the opposite. Every part stops, so the whole thing stops, and it answers exactly according to the definition of D. ∎</p>
+<p>So D is a language a mechanical procedure can settle, yet no type 1 grammar can generate it. Type 1 grammars can’t keep up with all decidable languages. To finish the step up to type 0 we need to show that a type 0 grammar <i>can</i> generate D. That needs a closer look at what “mechanical procedure” means.</p>
+
+<div class="puzzle"><b>Puzzle 4.6.</b> Run the same diagonal argument with a list H₁, H₂, … of <b>all type 0</b> grammars with letter a. Which half still works: “not generated by any grammar on the list”, or “decidable”?</div>
+<details class="ans"><summary>Show an answer</summary><div>
+  <p>The first half works word for word: no type 0 grammar generates the flipped diagonal. The second half breaks, because Theorem 4.3 used Lemma 4.2 (forms never shrink). For type 0 grammars a search can run forever. Part 5 makes both halves precise.</p>
+</div></details>
+
+<!-- ============================== PART 5 ============================== -->
+<h2 id="t0-tm" class="lvl l0">Part 5 · Type 0: anything a procedure can do</h2>
+<p>A <b>Turing machine</b> is the simplest machine that can follow any written procedure. It has:</p>
+<ul>
+  <li>a <b>tape</b> of cells going on forever to the right, each holding one symbol. The input is written at the left end, and every other cell holds the blank symbol <code>_</code>;</li>
+  <li>a <b>head</b> that looks at one cell at a time, starting at the leftmost;</li>
+  <li>a finite set of <b>states</b>, starting in q₀, with one special state h meaning “accept”;</li>
+  <li>a finite <b>table</b> of moves <span class="s">δ(q, c) = (p, d, R or L)</span>: “in state q reading c, write d, switch to state p, move one cell right or left”.</li>
+</ul>
+<p>State h has no moves. The machine <b>accepts</b> its input if it ever reaches state h. If no move fits, or it tries to move left off the tape, it stops without accepting. It may also run forever.</p>
+<p>Why trust this tiny machine to capture “any procedure”? Every precise model of computation anyone has proposed (programming languages, rewriting systems, lambda calculus, the grammars on this page) turns out to compute exactly the same things. This is called the <b>Church–Turing thesis</b>:</p>
+<div class="claim l0"><b>Church–Turing thesis.</b> <p>Any procedure that can be carried out by following exact, finite instructions can be carried out by a Turing machine.</p></div>
+<p>It isn’t a theorem, because “exact instructions” is an everyday idea, not a mathematical definition. It’s the one place on this page where we lean on experience instead of proof, and we’ll mark each use with <b>(CT)</b>. In practice it means: when we describe a procedure clearly in words, a Turing machine for it could be written out, it would just be long.</p>
+
+<h3 id="t0-sim">Grammars can run machines</h3>
+<div class="claim l0"><b>Theorem 5.1.</b> <p>For every Turing machine M there is a type 0 grammar G with <span class="s">L(G) = { w : M accepts w }</span>.</p></div>
+<p>The idea: the grammar first guesses a word w and writes it twice, on two tracks, with some blank room after it. Then it runs M on the bottom track, one rule per move, never touching the top track. If M reaches h, the grammar erases everything except the top track, leaving w.</p>
+<p>Names of G: S, A, B, R, the markers ⊢ and ⊣, the cleaners H<sub>L</sub> and H<sub>R</sub>, one name for each state of M, and a two-track cell <span class="s">[x, c]</span> for every top symbol x (an input letter, or ε meaning “nothing”) and every tape symbol c. Its letters are M’s input letters.</p>
+<div class="rules">Phase 1, guess the input and some room
+  S → ⊢A
+  A → [x,x] A                 for each input letter x
+  A → B
+  B → [ε,_] B                 one more blank cell
+  B → R⊣
+  [x,c] R → R [x,c]           R walks back to the left end
+  ⊢R → ⊢q₀                    the machine starts on the first cell
+
+Phase 2, run the machine (top track copied unchanged)
+  q [x,c] → [x,d] p           for each move δ(q,c) = (p,d,R)
+  [y,e] q [x,c] → p [y,e] [x,d]   for each move δ(q,c) = (p,d,L)
+  (one copy of each rule for every top symbol x, y and tape symbol e)
+
+Phase 3, after acceptance, keep only the top track
+  h → H_L H_R
+  [x,c] H_L → H_L x           [ε,c] H_L → H_L
+  H_R [x,c] → x H_R           H_R [ε,c] → H_R
+  ⊢H_L → ε                    H_R⊣ → ε</div>
+<p>A form in phase 2 looks like <span class="s">⊢ [x₁,c₁] … [x<sub>j</sub>,c<sub>j</sub>] q [x<sub>j+1</sub>,c<sub>j+1</sub>] … ⊣</span>: the bottom track is M’s tape, the name q sits just before the cell the head is reading, and it says which state M is in.</p>
+<p><i>Proof.</i> Two inclusions.</p>
+<table class="pf">
+  <tr><th>#</th><th>Statement</th><th>Reason</th></tr>
+  <tr><td>1</td><td>Suppose M accepts w. It does so in finitely many moves, so it visits finitely many cells, say w’s cells plus r more.</td><td>a run that reaches h is finite</td></tr>
+  <tr><td>2</td><td>Phase 1 can produce <span class="s">⊢ q₀ [w₁,w₁] … [w<sub>n</sub>,w<sub>n</sub>] [ε,_]ʳ ⊣</span>, which is M’s starting picture on input w.</td><td>phase 1 rules</td></tr>
+  <tr><td>3</td><td>Each move of M is copied by one phase 2 rule, so G reaches a form with h in it.</td><td>phase 2 rules match the move table; there is room by line 1</td></tr>
+  <tr><td>4</td><td>Phase 3 turns that form into the top track with the ε’s dropped: w. So <span class="s">w ∈ L(G)</span>.</td><td>H<sub>L</sub> sweeps left, H<sub>R</sub> sweeps right, then both vanish at the markers</td></tr>
+  <tr><td>5</td><td>Conversely, suppose G derives a word v, all letters. Letters are only ever written by H<sub>L</sub> and H<sub>R</sub>, which only appear from h, which only appears after a run of phase 2 rules from the starting picture of phase 1.</td><td>read the rules; phase 2 can’t begin until R reaches ⊢, so the input is complete before M starts</td></tr>
+  <tr><td>6</td><td>Phase 2 copied a real run of M on the top-track word w, ending in h. So M accepts w.</td><td>each phase 2 rule is one legal move</td></tr>
+  <tr><td>7</td><td>v has no names left, so every cell was cleaned: v is the top track with ε’s dropped, which is w.</td><td>phase 3 rules</td></tr>
+  <tr class="end"><td>∎</td><td>v is a word M accepts. Together with lines 1–4: <span class="s">L(G) = { w : M accepts w }</span>.</td><td></td></tr>
+</table>
+<p>The reverse is true as well: for any type 0 grammar, a Turing machine can try every derivation, shortest first, and accept when it finds w (CT). So type 0 grammars and Turing machines describe exactly the same languages. Notice that this search only ever says yes. If w isn’t in the language, it searches forever.</p>
+
+<h3 id="t0-step">The step up to type 0</h3>
+<div class="claim l0"><b>Corollary 5.2.</b> <p>Every decidable language is type 0.</p></div>
+<p><i>Proof.</i> A decidable language has a procedure that always stops with the right answer. By (CT) a Turing machine M carries it out; change every “answer no” into a stop without accepting and every “answer yes” into moving to h. M accepts exactly the language. By Theorem 5.1 a type 0 grammar generates it. ∎</p>
+
+<div class="claim l0"><b>Theorem 5.3.</b> <p><span class="s">T1 ⊊ T0</span>.</p></div>
+<p><i>Proof.</i> Every type 1 rule is a type 0 rule, so <span class="s">T1 ⊆ T0</span>. The witness D is decidable (Theorem 4.5), so it is type 0 (Corollary 5.2), and it is not type 1 (Theorem 4.4). ∎</p>
+<p>In fact the proof shows a little more: <span class="s">T1 ⊊ decidable ⊆ T0</span>. Type 1 is stuck below the decidable languages because every type 1 grammar is itself decidable in a uniform way, and a diagonal can always outrun a uniform method.</p>
+
+<h3 id="t0-beyond">A language no grammar makes</h3>
+<p>Now list <b>all</b> type 0 grammars with letter a, on the same keyboard: H₁, H₂, H₃, …. Flip the diagonal again:</p>
+<div class="rules">E = { aⁱ : aⁱ ∉ L(Hᵢ) }</div>
+<div class="claim lx"><b>Theorem 5.4.</b> <p>E is not type 0. So <span class="s">T0 ⊊ all languages</span>.</p></div>
+<p><i>Proof.</i> Exactly the proof of Theorem 4.4. If <span class="s">L(H<sub>k</sub>) = E</span> then <span class="s">aᵏ ∈ E ⇔ aᵏ ∉ L(H<sub>k</sub>) ⇔ aᵏ ∉ E</span>, which is impossible. ∎</p>
+<p>There’s another way to see it. Grammars are finite texts, so they can be listed one by one (H₁, H₂, …). But languages over the single letter a can’t be listed: any list of them misses its own flipped diagonal. So there are “more” languages than grammars, and most languages have no grammar at all.</p>
+
+<h3 id="t0-halt">Yes is findable, no is not</h3>
+<p>Theorem 4.5 decided D by running each grammar’s membership test and flipping the answer. Why doesn’t the same trick decide E? Because a type 0 grammar has no membership test that always stops. Let’s prove that no such test can exist.</p>
+<div class="rules">K = { aⁱ : aⁱ ∈ L(Hᵢ) }        the diagonal itself, not flipped</div>
+<div class="claim l0"><b>Theorem 5.5.</b> <p>K is type 0, but K is not decidable.</p></div>
+<p><i>Proof.</i></p>
+<table class="pf">
+  <tr><th>#</th><th>Statement</th><th>Reason</th></tr>
+  <tr><td>1</td><td>A procedure that, given aⁱ, finds H<sub>i</sub> and searches its derivations shortest first, accepting when it finds aⁱ, accepts exactly K. It runs forever on words outside K.</td><td>every derivation is finite, so if one exists the search reaches it</td></tr>
+  <tr><td>2</td><td>K is type 0.</td><td>line 1, (CT), Theorem 5.1</td></tr>
+  <tr><td>3</td><td>Suppose K were decidable, by a procedure P that always stops.</td><td>supposition</td></tr>
+  <tr><td>4</td><td>Run P and flip its answer. That always stops and answers “is aⁱ in E?”, so E is decidable.</td><td><span class="s">aⁱ ∈ E ⇔ aⁱ ∉ K</span></td></tr>
+  <tr><td>5</td><td>E is type 0.</td><td>Corollary 5.2</td></tr>
+  <tr class="end"><td>∎</td><td>Line 5 contradicts Theorem 5.4, so K is not decidable.</td><td></td></tr>
+</table>
+<p>This is the famous <b>halting problem</b> in grammar clothing: you can confirm that a search succeeds by watching it succeed, but there is no general way to confirm that it never will. It places the decidable languages strictly between type 1 and type 0.</p>
+
+<!-- ============================== PART 6 ============================== -->
+<h2 id="picture">Part 6 · The whole picture</h2>
+<figure>
+  <svg viewBox="0 0 620 330" role="img" aria-label="Nested regions: type 3 inside type 2 inside type 1 inside decidable inside type 0 inside all languages, with a witness language in each ring">
+    <g fill="none" stroke-width="2">
+      <rect x="6" y="6" width="608" height="318" rx="18" stroke="#ff7a85"/>
+      <rect x="28" y="38" width="564" height="270" rx="16" stroke="#ff9d6b"/>
+      <rect x="50" y="70" width="520" height="222" rx="14" stroke="#4f596b" stroke-dasharray="6 5"/>
+      <rect x="72" y="102" width="476" height="174" rx="12" stroke="#c49bff"/>
+      <rect x="94" y="134" width="432" height="126" rx="10" stroke="#7cc4ff"/>
+      <rect x="116" y="166" width="388" height="78" rx="8" stroke="#6ee7a0"/>
+    </g>
+    <g font-family="system-ui, sans-serif" font-size="13">
+      <text x="20" y="27" fill="#ff7a85">All languages</text>
+      <text x="42" y="59" fill="#ff9d6b">Type 0 · Turing machines</text>
+      <text x="64" y="91" fill="#a3adc0">Decidable</text>
+      <text x="86" y="123" fill="#c49bff">Type 1 · never-shrinking rules</text>
+      <text x="108" y="155" fill="#7cc4ff">Type 2 · one name on the left</text>
+      <text x="130" y="187" fill="#6ee7a0">Type 3 · finite memory</text>
+    </g>
+    <g font-family="ui-monospace, Menlo, Consolas, monospace" font-size="13" fill="#e6eaf2" text-anchor="end">
+      <text x="490" y="210">even number of a’s · any finite set</text>
+      <text x="512" y="155">aⁿbⁿ</text>
+      <text x="534" y="123">aⁿbⁿcⁿ</text>
+      <text x="556" y="91">D</text>
+      <text x="578" y="59">K</text>
+      <text x="600" y="27">E</text>
+    </g>
+  </svg>
+  <figcaption>Each ring holds its witness: the language that lives there but not in the ring inside it.</figcaption>
+</figure>
+<div class="wide"><table class="sum">
+  <tr><th>Level</th><th>Rules</th><th>Machine and its memory</th><th>Just outside</th><th>Proof tool</th></tr>
+  <tr class="l3"><td><span class="dot"></span>Type 3</td><td>A → aB, a, ε</td><td>finite automaton: only its current state</td><td>aⁿbⁿ</td><td>pigeonhole on names (2.5)</td></tr>
+  <tr class="l2"><td><span class="dot"></span>Type 2</td><td>A → anything</td><td>pushdown automaton: a stack</td><td>aⁿbⁿcⁿ</td><td>pigeonhole on tree paths (3.3, 3.4)</td></tr>
+  <tr class="l1"><td><span class="dot"></span>Type 1</td><td>never shrink</td><td>linear bounded automaton: a tape no longer than the input</td><td>D</td><td>diagonal (4.4)</td></tr>
+  <tr class="l0"><td><span class="dot"></span>Type 0</td><td>anything</td><td>Turing machine: an endless tape</td><td>E</td><td>diagonal (5.4)</td></tr>
+</table></div>
+<p>Read down the “machine” column and the whole hierarchy is one story about memory. Finite memory can’t count. A stack can count one thing against another, but only one pair at a time. A tape as long as the input can count anything, but only within a bound it knows in advance, and that bound is what makes it decidable and therefore beatable by a diagonal. An endless tape can do anything a procedure can, including searching forever, and even that can’t reach every language.</p>
+<p>The four ⊊ facts, with their sources:</p>
+<div class="rules">T3 ⊊ T2      Lemma 2.8 + Lemma 2.9 + Theorem 2.5
+T2 ⊊ T1      Lemma 3.7 + Lemma 3.9 + Theorem 3.4
+T1 ⊊ T0      Theorem 4.5 + Corollary 5.2 + Theorem 4.4
+T0 ⊊ all     Theorem 5.4</div>
+
+<h2 id="next">Where to go next</h2>
+<ul>
+  <li>Build and run every machine and grammar from this page in the <a href="./">Chomsky hierarchy explorer</a>. Its Learn tab walks the same levels with challenges that check your answers.</li>
+  <li>Type 1 grammars and linear bounded automata describe the same languages: the machine only needs as much tape as the input because of Lemma 4.2. Proving the reverse direction is a good long project.</li>
+  <li>Pushdown automata can always be turned back into type 2 grammars. The construction gives each pair of states a name meaning “go from this state to that one, leaving the stack as you found it”.</li>
+  <li>The pumping lemma has a sharper relative, <b>Ogden’s lemma</b>, and the regular languages have an exact test, the <b>Myhill–Nerode theorem</b>, which is Theorem 2.5’s pigeonhole idea taken all the way.</li>
+  <li>Whether deterministic and nondeterministic linear bounded automata are equally powerful is still an open question, posed in 1964.</li>
+</ul>
+
+</main>
+</div>
+<script src="../shared/shell.js"></script>
+</body>
+</html>

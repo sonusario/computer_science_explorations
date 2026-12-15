@@ -30,6 +30,7 @@ function renderLearn() {
     h('div', { class: 'learn-intro' },
       h('h2', { text: 'From finite automata to Turing machines' }),
       h('p', {}, 'Each level of the Chomsky hierarchy pairs a kind of ', h('b', { text: 'grammar' }), ' (which generates the words of a language) with a kind of ', h('b', { text: 'machine' }), ' (which decides whether a word belongs). Going up a level adds one kind of memory and lets you describe strictly more languages.'),
+      h('p', {}, 'Want to know why each level really is bigger? ', h('a', { href: 'proofs.html', text: 'Proving the hierarchy' }), ' builds the proofs step by step from basic logic and counting.'),
       h('p', { class: 'muted', text: `${d.size} of ${LS.length} done. Each lesson opens a setup in the editor and gives you something to do. Builds are checked against every string up to a length.` }),
       next ? h('button', { class: 'btn pri', text: d.size ? `Continue: ${next.title} →` : 'Start →', onclick: () => open(next.id) }) : h('p', { class: 'ok', text: '✓ All lessons done. The editors are yours.' })),
     h('div', { class: 'path-cols' }, groups));
