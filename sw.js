@@ -4,12 +4,12 @@
 // Every app on sonusario.github.io shares one Cache Storage, so this worker
 // only ever touches caches whose names start with its own prefix.
 const PREFIX = 'computer_science_explorations-';
-const CACHE = PREFIX + 'v8';
+const CACHE = PREFIX + 'v9';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png',
   'shared/shell.css', 'shared/shell.js', 'shared/postfix.js',
   'chomsky/', 'chomsky/index.html', 'chomsky/chomsky.css', 'chomsky/machines.js', 'chomsky/grammars.js',
-  'chomsky/examples.js', 'chomsky/lessons.js', 'chomsky/ui.js', 'chomsky/learn.js',
+  'chomsky/examples.js', 'chomsky/lessons.js', 'chomsky/ui.js', 'chomsky/learn.js', 'chomsky/proofs.html',
   'lambda/', 'lambda/index.html', 'lambda/lambda.css', 'lambda/pts.js', 'lambda/lessons.js', 'lambda/ui.js',
   'reference/', 'reference/index.html',
   'gates/', 'gates/index.html', 'gates/gates.css', 'gates/logic.js', 'gates/script.js', 'gates/lessons.js', 'gates/ui.js',

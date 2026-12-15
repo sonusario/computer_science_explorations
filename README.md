@@ -20,6 +20,7 @@ Generators and acceptors for every level, with default setups and room to build 
 - **Hierarchy** tab: nested map of the classes (finite ⊂ regular ⊂ DCFL ⊂ CFL ⊂ mildly context-sensitive ⊂ CSL ⊂ decidable ⊂ RE ⊂ all), each with properties and examples that open in the editors.
 - **Automata** tab: drag-and-drop state diagram (add states by tapping or dragging from the palette, draw edges by dragging or tap-tap, drag the start/accept markers onto states), a simulator that follows every nondeterministic branch (stack and tape views, step back, run, batch tests, loop detection), a live determinism check, and the subset construction + minimisation for finite automata.
 - **Grammars** tab: drag-and-drop rule editor (symbols from a palette into rules, reorder rules, drop on the bin), Chomsky-type classification with reasons, a step-by-step derivation explorer, bounded language enumeration, derivation search with parse trees and an ambiguity check, and grammar → NFA / grammar → PDA constructions.
+- **Proofs** page (`chomsky/proofs.html`): step-by-step proofs that type 3 ⊊ type 2 ⊊ type 1 ⊊ type 0 ⊊ all languages, built from basic sets, logic, induction and the pigeonhole principle, with puzzles before each result and two-column proofs (pigeonhole on names, the pumping lemma, ε-rule removal, an invariant proof for aⁿbⁿcⁿ, a diagonal language that is decidable but not context-sensitive, a Turing machine → grammar construction, and the halting problem).
 - **Regex** tab: Thompson's construction to an ε-NFA, then DFA and minimal DFA; plus a backreference playground showing why programming-language "regex" is not regular.
 
 ### The lambda cube (`lambda/`)
@@ -74,7 +75,7 @@ A * x A x lam lam
 index.html            landing page (one card per exploration)
 shared/shell.js       About panel, change log, update buttons, service worker registration (APP_BUILD lives here)
 shared/postfix.js     the postfix interpreter shared by all explorations
-chomsky/              the Chomsky hierarchy explorer (lessons.js + learn.js hold the guided path)
+chomsky/              the Chomsky hierarchy explorer (lessons.js + learn.js hold the guided path; proofs.html is the proofs page)
 lambda/               the lambda cube
 gates/                universal and reversible logic gates (reference: docs/gates.md)
 ratify/               interpreters and compilers, with Ratify (see ratify/reference.html)
